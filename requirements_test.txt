@@ -4,3 +4,4 @@ websockets
 cryptography
 pyyaml
 ruff
+samsungtvws

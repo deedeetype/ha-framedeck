@@ -19,5 +19,5 @@ First release.
   that follows the room, doorbell snapshot.
 - English and French.
 
-Tested against a simulated Frame and on Home Assistant 2025.8.3 and 2026.11.3. Not yet verified against a
-physical TV: see the README.
+Tested against a simulated Frame: automated tests on Home Assistant 2025.8.3 and 2026.10.4, and a trial in a
+running Home Assistant 2026.11.3. Not yet verified against a physical TV: see the README.

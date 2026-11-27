@@ -26,7 +26,8 @@ jobs:
             pinned: true
           - name: newest Home Assistant
             python: "3.14"
-            install: pytest-homeassistant-custom-component
+            # samsungtvws: two tests compare FrameDeck with that reference client when it is installed
+            install: pytest-homeassistant-custom-component samsungtvws
             pinned: false
     steps:
       - uses: actions/checkout@v4
