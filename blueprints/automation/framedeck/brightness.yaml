@@ -1,0 +1,102 @@
+blueprint:
+  name: "FrameDeck: brightness that follows the room"
+  description: >-
+    Sets the Art Mode brightness from a light sensor, so the picture looks like paper in daylight and does not
+    glow at night. Without a light sensor, use the sun instead (see the README).
+  domain: automation
+  source_url: https://github.com/deedeetype/ha-framedeck/blob/main/blueprints/automation/framedeck/brightness.yaml
+  homeassistant:
+    min_version: "2025.8.0"
+  input:
+    light_sensor:
+      name: Light sensor
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: illuminance
+    brightness:
+      name: Art Mode brightness
+      description: The "Art Mode brightness" entity of the TV.
+      selector:
+        entity:
+          filter:
+            integration: framedeck
+            domain: number
+    dark:
+      name: Dark room
+      description: At or below this light level, the lowest brightness is used.
+      default: 5
+      selector:
+        number:
+          min: 0
+          max: 1000
+          unit_of_measurement: lx
+          mode: box
+    bright:
+      name: Bright room
+      description: At or above this light level, the highest brightness is used.
+      default: 400
+      selector:
+        number:
+          min: 1
+          max: 20000
+          unit_of_measurement: lx
+          mode: box
+    lowest:
+      name: Lowest brightness
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 10
+          mode: slider
+    highest:
+      name: Highest brightness
+      default: 8
+      selector:
+        number:
+          min: 1
+          max: 10
+          mode: slider
+
+mode: restart
+
+variables:
+  light_sensor: !input light_sensor
+  brightness: !input brightness
+  dark: !input dark
+  bright: !input bright
+  lowest: !input lowest
+  highest: !input highest
+  wanted: >-
+    {% set lux = states(light_sensor) | float(-1) %}
+    {% if lux < 0 %}
+      none
+    {% else %}
+      {% set span = [bright - dark, 1] | max %}
+      {% set share = [[(lux - dark) / span, 0] | max, 1] | min %}
+      {{ (lowest + share * (highest - lowest)) | round(0) | int }}
+    {% endif %}
+
+triggers:
+  - trigger: state
+    entity_id: !input light_sensor
+    for:
+      seconds: 30
+  - trigger: state
+    entity_id: !input brightness
+    from: unavailable
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ wanted is number and states(brightness) not in ['unavailable', 'unknown']
+         and states(brightness) | int(0) != wanted }}
+
+actions:
+  - action: number.set_value
+    target:
+      entity_id: !input brightness
+    data:
+      value: "{{ wanted }}"

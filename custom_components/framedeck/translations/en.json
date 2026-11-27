@@ -1,0 +1,745 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a Samsung The Frame TV",
+        "description": "Switch the TV on, then enter its address. The TV will ask you to allow the connection: keep the remote at hand.",
+        "data": {
+          "host": "Address of the TV"
+        },
+        "data_description": {
+          "host": "The TV's IP address, for example 192.168.1.50. On the TV: Settings > General > Network > Network status > IP settings."
+        }
+      },
+      "confirm": {
+        "title": "{name}",
+        "description": "A Samsung The Frame TV was found: {name} ({model}) at {host}.\n\nSwitch it on and keep the remote at hand: the TV will ask you to allow the connection."
+      },
+      "pair_failed": {
+        "title": "The TV did not accept the connection",
+        "description": "Submit to ask {name} again."
+      },
+      "reauth_confirm": {
+        "title": "Allow Home Assistant again",
+        "description": "{name} no longer accepts Home Assistant. Switch the TV on and submit: it will ask you to allow the connection."
+      },
+      "reconfigure": {
+        "title": "New address for {name}",
+        "description": "Enter the address the TV has now.",
+        "data": {
+          "host": "Address of the TV"
+        },
+        "data_description": {
+          "host": "The TV's IP address, for example 192.168.1.50. On the TV: Settings > General > Network > Network status > IP settings."
+        }
+      }
+    },
+    "progress": {
+      "waiting_for_tv": "Look at {name}: choose **Allow** with the remote.\n\nNothing on screen? Make sure the TV is on, not only in Art Mode standby."
+    },
+    "error": {
+      "cannot_connect": "No Samsung TV answers at this address. Check the address and that the TV is on and on the same network.",
+      "not_frame": "This Samsung TV does not report Art Mode: it is not a The Frame.",
+      "invalid_host": "This is not a valid address.",
+      "another_tv": "This address belongs to another TV.",
+      "declined": "The connection was refused on the TV. If you chose Deny by mistake: on the TV, Settings > General > External Device Manager > Device Connection Manager > Device List, remove FrameDeck HA, then try again.",
+      "asleep": "The TV did not answer in time. Switch it on with the remote, then try again.",
+      "pair_failed": "The TV answered something unexpected. Try again."
+    },
+    "abort": {
+      "already_configured": "This TV is already set up.",
+      "already_in_progress": "This TV is already being set up.",
+      "cannot_connect": "The TV does not answer.",
+      "not_frame": "This Samsung TV is not a The Frame.",
+      "reauth_successful": "Home Assistant is allowed again.",
+      "reconfigure_successful": "The address was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FrameDeck options",
+        "description": "What a picture gets when an automation does not say otherwise.",
+        "data": {
+          "orientation": "How the TV hangs",
+          "default_fit": "Layout",
+          "default_matte": "Matte",
+          "min_quality": "Minimum quality",
+          "keep_sent": "Pictures to keep",
+          "museums": "Museums",
+          "museum_kind": "Kind of works",
+          "wall_gap": "Gap to the next screen",
+          "scan_interval": "Check the TV every"
+        },
+        "data_description": {
+          "orientation": "Vertical: pictures are prepared 2160 x 3840.",
+          "default_matte": "type_colour, for example shadowbox_polar, or none.",
+          "min_quality": "Pictures below this level are refused.",
+          "keep_sent": "Home Assistant deletes its oldest pictures beyond this number. Never a favorite, never the picture on screen, never a picture sent from elsewhere. 0: never delete.",
+          "wall_gap": "For a picture spread over several TVs: the distance between two screens, as a fraction of one screen's width."
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "artwork": {
+        "name": "Artwork"
+      }
+    },
+    "switch": {
+      "art_mode": {
+        "name": "Art Mode"
+      },
+      "shuffle": {
+        "name": "Slideshow shuffle"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Art Mode brightness"
+      }
+    },
+    "select": {
+      "rotation": {
+        "name": "Slideshow",
+        "state": {
+          "off": "Off",
+          "m3": "Every 3 minutes",
+          "m15": "Every 15 minutes",
+          "h1": "Every hour",
+          "h12": "Every 12 hours",
+          "d1": "Every day",
+          "d7": "Every week"
+        }
+      }
+    },
+    "button": {
+      "next": {
+        "name": "Next artwork"
+      },
+      "previous": {
+        "name": "Previous artwork"
+      },
+      "random": {
+        "name": "Random artwork"
+      },
+      "refresh": {
+        "name": "Read the library again"
+      }
+    },
+    "sensor": {
+      "current_artwork": {
+        "name": "Artwork on screen"
+      },
+      "artworks": {
+        "name": "Stored artworks",
+        "unit_of_measurement": "pictures"
+      },
+      "last_picture_quality": {
+        "name": "Quality of the last picture sent",
+        "state": {
+          "low": "Low",
+          "fair": "Fair",
+          "good": "Good",
+          "excellent": "Excellent"
+        }
+      }
+    }
+  },
+  "selector": {
+    "fit": {
+      "options": {
+        "auto": "Automatic",
+        "keep": "As it is (the TV crops)",
+        "fill": "Fill the screen (crop)",
+        "fit": "Whole picture, plain bars",
+        "fit_blur": "Whole picture, blurred background"
+      }
+    },
+    "min_quality": {
+      "options": {
+        "none": "No minimum",
+        "low": "Low",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      }
+    },
+    "museums": {
+      "options": {
+        "met": "The Met (New York)",
+        "cleveland": "Cleveland Museum of Art",
+        "rijks": "Rijksmuseum (Amsterdam)"
+      }
+    },
+    "museum_kind": {
+      "options": {
+        "paintings": "Paintings",
+        "all": "Everything"
+      }
+    },
+    "museum_pick": {
+      "options": {
+        "random": "At random",
+        "daily": "One per day"
+      }
+    },
+    "orientation": {
+      "options": {
+        "landscape": "Horizontal",
+        "portrait": "Vertical"
+      }
+    },
+    "pick": {
+      "options": {
+        "random": "At random",
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "daily": "One per day"
+      }
+    },
+    "focus": {
+      "options": {
+        "smart": "Smart",
+        "center": "Centre",
+        "top": "Top",
+        "bottom": "Bottom",
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "frame": {
+      "options": {
+        "none": "None",
+        "christmas": "Christmas",
+        "festive": "Festive red",
+        "snow": "Snow",
+        "winter": "Winter night",
+        "valentine": "Valentine's Day",
+        "halloween": "Halloween",
+        "gilded": "Gilded frame"
+      }
+    },
+    "effect": {
+      "options": {
+        "original": "None",
+        "mist": "Mist",
+        "sunwash": "Sunwash",
+        "ember": "Ember",
+        "noir": "Noir",
+        "fade": "Fade"
+      }
+    },
+    "layout": {
+      "options": {
+        "auto": "Automatic",
+        "pair": "Pair",
+        "featured": "One large, others beside",
+        "grid": "Grid",
+        "triptych": "Triptych",
+        "strip": "Strip",
+        "free": "Prints on a table"
+      }
+    },
+    "caption_position": {
+      "options": {
+        "bottom_left": "Bottom left",
+        "bottom_right": "Bottom right",
+        "top_left": "Top left",
+        "top_right": "Top right"
+      }
+    }
+  },
+  "services": {
+    "send_picture": {
+      "name": "Send a picture",
+      "description": "Checks a picture, lays it out for the screen and sends it to the TV. Answers with what was sent and how good it is.",
+      "fields": {
+        "source": {
+          "name": "Picture",
+          "description": "A file or a folder (/media/photos/beach.jpg, /media/photos), a web address, a media source, or a camera or image entity (camera.front_door). From a folder, one picture is chosen."
+        },
+        "pick": {
+          "name": "Choice in a folder",
+          "description": "Which picture of a folder: at random, the newest, the oldest, or one per day (the same all day)."
+        },
+        "fit": {
+          "name": "Layout",
+          "description": "How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise."
+        },
+        "focus": {
+          "name": "Crop around",
+          "description": "What a crop keeps. Smart looks for where the detail of the picture is."
+        },
+        "matte": {
+          "name": "Matte",
+          "description": "The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics."
+        },
+        "frame": {
+          "name": "Seasonal frame",
+          "description": "A decorated frame drawn around the picture (Christmas, snow, Valentine's Day...). It replaces the TV's matte."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "A look applied to the picture before it is sent."
+        },
+        "effect_strength": {
+          "name": "Effect strength",
+          "description": "From 0 (none) to 1 (full)."
+        },
+        "grain": {
+          "name": "Film grain",
+          "description": "From 0 (none) to 1 (strong)."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name of the picture in Home Assistant, and the first line of the caption."
+        },
+        "subtitle": {
+          "name": "Second line",
+          "description": "The second line of the caption (artist, date, place)."
+        },
+        "caption": {
+          "name": "Caption",
+          "description": "Write the title and the second line in a corner of the picture, like a museum label."
+        },
+        "caption_position": {
+          "name": "Caption corner",
+          "description": "Where the caption is written."
+        },
+        "background": {
+          "name": "Bar colour",
+          "description": "The colour of the bars when the whole picture is shown with plain bars, as #rrggbb."
+        },
+        "show": {
+          "name": "Show it now",
+          "description": "Put the picture on screen once it is sent. Off: it is only added to the TV's pictures."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "A name of your choice (doorbell, daily...). A picture sent to a slot replaces the previous one sent to the same slot, which is deleted from the TV."
+        },
+        "min_quality": {
+          "name": "Minimum quality",
+          "description": "Refuse the picture when its resolution is below this level for the screen."
+        },
+        "reuse": {
+          "name": "Do not send twice",
+          "description": "When the same picture, prepared the same way, is already on the TV, show that one instead of sending it again."
+        }
+      }
+    },
+    "check_picture": {
+      "name": "Check a picture",
+      "description": "Measures a picture against the screen without sending it: quality, sharpness, how much a crop would cut, and the layout that suits it.",
+      "fields": {
+        "source": {
+          "name": "Picture",
+          "description": "A file or a folder (/media/photos/beach.jpg, /media/photos), a web address, a media source, or a camera or image entity (camera.front_door). From a folder, one picture is chosen."
+        },
+        "pick": {
+          "name": "Choice in a folder",
+          "description": "Which picture of a folder: at random, the newest, the oldest, or one per day (the same all day)."
+        },
+        "matte": {
+          "name": "Matte",
+          "description": "The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics."
+        }
+      }
+    },
+    "send_collage": {
+      "name": "Send a collage",
+      "description": "Arranges up to six pictures on one screen-sized picture and sends it.",
+      "fields": {
+        "sources": {
+          "name": "Pictures",
+          "description": "Files, web addresses, cameras, or one folder from which the pictures are taken."
+        },
+        "count": {
+          "name": "Number of pictures",
+          "description": "How many pictures to take from a folder. Empty: as many as the layout holds."
+        },
+        "pick": {
+          "name": "Choice in a folder",
+          "description": "Which picture of a folder: at random, the newest, the oldest, or one per day (the same all day)."
+        },
+        "layout": {
+          "name": "Arrangement",
+          "description": "Automatic chooses from the number of pictures."
+        },
+        "background": {
+          "name": "Background",
+          "description": "night, cream, stone, sage, terracotta, navy, or any colour as #rrggbb."
+        },
+        "gutter": {
+          "name": "Spacing",
+          "description": "The space between pictures."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "A look applied to the picture before it is sent."
+        },
+        "effect_strength": {
+          "name": "Effect strength",
+          "description": "From 0 (none) to 1 (full)."
+        },
+        "grain": {
+          "name": "Film grain",
+          "description": "From 0 (none) to 1 (strong)."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name of the collage in Home Assistant."
+        },
+        "show": {
+          "name": "Show it now",
+          "description": "Put the picture on screen once it is sent. Off: it is only added to the TV's pictures."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "A name of your choice (doorbell, daily...). A picture sent to a slot replaces the previous one sent to the same slot, which is deleted from the TV."
+        }
+      }
+    },
+    "send_wall": {
+      "name": "Spread a picture over several TVs",
+      "description": "Cuts one picture into panels, one per TV hung side by side, and shows them together.",
+      "fields": {
+        "screens": {
+          "name": "TVs, left to right",
+          "description": "The TVs in the order they hang on the wall."
+        },
+        "source": {
+          "name": "Picture",
+          "description": "A file or a folder (/media/photos/beach.jpg, /media/photos), a web address, a media source, or a camera or image entity (camera.front_door). From a folder, one picture is chosen."
+        },
+        "pick": {
+          "name": "Choice in a folder",
+          "description": "Which picture of a folder: at random, the newest, the oldest, or one per day (the same all day)."
+        },
+        "gap": {
+          "name": "Gap between screens",
+          "description": "The distance between two screens, as a fraction of one screen's width (0.03 = 3 %). That strip of the picture is skipped, so lines stay straight from one TV to the next. Empty: the TV's own option."
+        },
+        "focus": {
+          "name": "Crop around",
+          "description": "What a crop keeps. Smart looks for where the detail of the picture is."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "A look applied to the picture before it is sent."
+        },
+        "effect_strength": {
+          "name": "Effect strength",
+          "description": "From 0 (none) to 1 (full)."
+        },
+        "grain": {
+          "name": "Film grain",
+          "description": "From 0 (none) to 1 (strong)."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name of the picture in Home Assistant, and the first line of the caption."
+        },
+        "show": {
+          "name": "Show it now",
+          "description": "Put the picture on screen once it is sent. Off: it is only added to the TV's pictures."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "A name of your choice (doorbell, daily...). A picture sent to a slot replaces the previous one sent to the same slot, which is deleted from the TV."
+        }
+      }
+    },
+    "send_museum_artwork": {
+      "name": "Send a museum artwork",
+      "description": "Finds a public-domain work in the open collections of The Met, the Cleveland Museum of Art and the Rijksmuseum, and sends it.",
+      "fields": {
+        "query": {
+          "name": "Search",
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: anything from the collections."
+        },
+        "artwork": {
+          "name": "Exact artwork",
+          "description": "The key of one work, as given by a search (cleveland:135382). The search field is then ignored."
+        },
+        "museums": {
+          "name": "Museums",
+          "description": "Which museums to look in. Empty: all of them."
+        },
+        "kind": {
+          "name": "Kind of works",
+          "description": "Paintings only, or everything the museums hold."
+        },
+        "pick": {
+          "name": "Choice",
+          "description": "At random, or one per day: the same work all day, another one tomorrow."
+        },
+        "same_on_all": {
+          "name": "Same work on every TV",
+          "description": "Off: each TV gets its own work."
+        },
+        "fit": {
+          "name": "Layout",
+          "description": "How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise."
+        },
+        "focus": {
+          "name": "Crop around",
+          "description": "What a crop keeps. Smart looks for where the detail of the picture is."
+        },
+        "matte": {
+          "name": "Matte",
+          "description": "The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics."
+        },
+        "frame": {
+          "name": "Seasonal frame",
+          "description": "A decorated frame drawn around the picture (Christmas, snow, Valentine's Day...). It replaces the TV's matte."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "A look applied to the picture before it is sent."
+        },
+        "effect_strength": {
+          "name": "Effect strength",
+          "description": "From 0 (none) to 1 (full)."
+        },
+        "grain": {
+          "name": "Film grain",
+          "description": "From 0 (none) to 1 (strong)."
+        },
+        "caption": {
+          "name": "Caption",
+          "description": "Write the title and the second line in a corner of the picture, like a museum label."
+        },
+        "caption_position": {
+          "name": "Caption corner",
+          "description": "Where the caption is written."
+        },
+        "background": {
+          "name": "Bar colour",
+          "description": "The colour of the bars when the whole picture is shown with plain bars, as #rrggbb."
+        },
+        "show": {
+          "name": "Show it now",
+          "description": "Put the picture on screen once it is sent. Off: it is only added to the TV's pictures."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "A name of your choice (doorbell, daily...). A picture sent to a slot replaces the previous one sent to the same slot, which is deleted from the TV."
+        },
+        "min_quality": {
+          "name": "Minimum quality",
+          "description": "Refuse the picture when its resolution is below this level for the screen."
+        },
+        "reuse": {
+          "name": "Do not send twice",
+          "description": "When the same picture, prepared the same way, is already on the TV, show that one instead of sending it again."
+        }
+      }
+    },
+    "search_museums": {
+      "name": "Search the museums",
+      "description": "Answers with a page of public-domain works and their keys, without sending anything.",
+      "fields": {
+        "query": {
+          "name": "Search",
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: anything from the collections."
+        },
+        "museums": {
+          "name": "Museums",
+          "description": "Which museums to look in. Empty: all of them."
+        },
+        "kind": {
+          "name": "Kind of works",
+          "description": "Paintings only, or everything the museums hold."
+        },
+        "page": {
+          "name": "Page",
+          "description": "0 is the first page."
+        }
+      }
+    },
+    "show_artwork": {
+      "name": "Show a stored picture",
+      "description": "Puts a picture that is already on the TV on screen, and checks that the TV displays it.",
+      "fields": {
+        "content_id": {
+          "name": "Picture",
+          "description": "The id the TV gave the picture (MY_F0012)."
+        }
+      }
+    },
+    "show_random": {
+      "name": "Show a random picture",
+      "description": "Picks one of the pictures stored on the TV, other than the one on screen.",
+      "fields": {
+        "favorites_only": {
+          "name": "Favorites only",
+          "description": "Choose among the favorites."
+        }
+      }
+    },
+    "delete_artworks": {
+      "name": "Delete pictures",
+      "description": "Deletes pictures from the TV. Art Store pictures are never touched.",
+      "fields": {
+        "content_ids": {
+          "name": "Pictures",
+          "description": "The ids of the pictures to delete."
+        },
+        "sent_by_home_assistant": {
+          "name": "Everything Home Assistant sent",
+          "description": "Delete every picture this integration sent to the TV. Pictures sent from a phone or another app stay."
+        },
+        "keep_favorites": {
+          "name": "Keep favorites",
+          "description": "Never delete a picture marked as a favorite."
+        }
+      }
+    },
+    "set_favorite": {
+      "name": "Mark as favorite",
+      "description": "Adds a picture to the TV's favorites, or removes it.",
+      "fields": {
+        "content_id": {
+          "name": "Picture",
+          "description": "The id the TV gave the picture (MY_F0012). Empty: the picture on screen."
+        },
+        "favorite": {
+          "name": "Favorite",
+          "description": "Off removes it from the favorites."
+        }
+      }
+    },
+    "set_matte": {
+      "name": "Change the matte",
+      "description": "Changes the matte of a stored picture. A TV only allows it for pictures this integration sent.",
+      "fields": {
+        "content_id": {
+          "name": "Picture",
+          "description": "The id the TV gave the picture (MY_F0012). Empty: the picture on screen."
+        },
+        "matte": {
+          "name": "Matte",
+          "description": "The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics."
+        }
+      }
+    },
+    "set_rotation": {
+      "name": "Set the slideshow",
+      "description": "Sets how often the TV changes picture by itself. The slideshow runs on the TV.",
+      "fields": {
+        "minutes": {
+          "name": "Every",
+          "description": "In minutes. 0 switches the slideshow off."
+        },
+        "shuffle": {
+          "name": "Random order",
+          "description": "Empty: unchanged."
+        }
+      }
+    },
+    "list_artworks": {
+      "name": "List the pictures",
+      "description": "Answers with the pictures stored on the TV and the one on screen.",
+      "fields": {}
+    }
+  },
+  "exceptions": {
+    "tv_unreachable": {
+      "message": "The TV does not answer on the network ({detail})."
+    },
+    "tv_unauthorized": {
+      "message": "The TV refuses Home Assistant. Allow it again from the integration's page."
+    },
+    "tv_timeout": {
+      "message": "{detail}"
+    },
+    "tv_tv_refused": {
+      "message": "{detail}"
+    },
+    "tv_protocol": {
+      "message": "{detail}"
+    },
+    "tv_not_frame": {
+      "message": "{detail}"
+    },
+    "tv_gone": {
+      "message": "This picture is no longer on the TV."
+    },
+    "tv_unknown": {
+      "message": "{detail}"
+    },
+    "not_ready": {
+      "message": "{name} is not ready yet."
+    },
+    "did_not_wake": {
+      "message": "{name} did not wake up. Switch it on with the remote."
+    },
+    "tv_asleep": {
+      "message": "{name} is off. Switch it on, or send with \"Show it now\" so Home Assistant wakes it."
+    },
+    "library_empty": {
+      "message": "{name} holds no picture of yours yet."
+    },
+    "unknown_matte": {
+      "message": "\"{matte}\" is not a matte this TV offers. Use none, or type_colour with a type among: {types}; and a colour among: {colors}."
+    },
+    "unreadable_picture": {
+      "message": "This is not a picture that can be read ({detail})."
+    },
+    "bad_option": {
+      "message": "{detail}"
+    },
+    "quality_too_low": {
+      "message": "The picture is {width} x {height}: its quality for this screen is \"{quality}\", below the minimum \"{minimum}\". Nothing was sent."
+    },
+    "source_not_found": {
+      "message": "Nothing was found at {source}."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant is not allowed to read {source}. Use the media folder, or add the folder to allowlist_external_dirs."
+    },
+    "folder_empty": {
+      "message": "The folder {source} contains no picture."
+    },
+    "source_too_large": {
+      "message": "{source} is too large."
+    },
+    "download_failed": {
+      "message": "{source} could not be downloaded ({detail})."
+    },
+    "bad_source": {
+      "message": "\"{source}\" is not something a picture can come from. Use a file, a folder, a web address, a media source, or a camera or image entity."
+    },
+    "entity_no_picture": {
+      "message": "{source} gave no picture ({detail})."
+    },
+    "not_a_frame": {
+      "message": "{entity} is not a FrameDeck TV."
+    },
+    "no_target": {
+      "message": "Choose which TV this is for."
+    },
+    "wall_same_tv": {
+      "message": "The same TV is listed twice."
+    },
+    "museum_nothing": {
+      "message": "No public-domain work was found for \"{query}\"."
+    },
+    "museum_failed": {
+      "message": "The museum could not provide the work: {detail}"
+    },
+    "delete_nothing": {
+      "message": "Say which pictures to delete."
+    },
+    "nothing_on_screen": {
+      "message": "{name} shows no picture of yours right now."
+    },
+    "matte_refused": {
+      "message": "The TV refused to change the matte ({detail}). It only allows it for pictures this integration sent, and not always for the one on screen."
+    }
+  }
+}

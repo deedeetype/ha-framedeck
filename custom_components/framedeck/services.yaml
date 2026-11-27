@@ -1,0 +1,483 @@
+send_picture:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    source:
+      required: true
+      example: /media/photos/beach.jpg
+      selector:
+        text:
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: pick
+          options: [random, newest, oldest, daily]
+    fit:
+      selector:
+        select:
+          translation_key: fit
+          options: [auto, keep, fill, fit, fit_blur]
+    focus:
+      default: smart
+      selector:
+        select:
+          translation_key: focus
+          options: [smart, center, top, bottom, left, right]
+    matte:
+      example: shadowbox_polar
+      selector:
+        text:
+    frame:
+      selector:
+        select:
+          translation_key: frame
+          options: [none, christmas, festive, snow, winter, valentine, halloween, gilded]
+    effect:
+      selector:
+        select:
+          translation_key: effect
+          options: [original, mist, sunwash, ember, noir, fade]
+    effect_strength:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    grain:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    title:
+      selector:
+        text:
+    subtitle:
+      selector:
+        text:
+    caption:
+      default: false
+      selector:
+        boolean:
+    caption_position:
+      default: bottom_left
+      selector:
+        select:
+          translation_key: caption_position
+          options: [bottom_left, bottom_right, top_left, top_right]
+    background:
+      example: "#000000"
+      selector:
+        text:
+    show:
+      default: true
+      selector:
+        boolean:
+    slot:
+      example: doorbell
+      selector:
+        text:
+    min_quality:
+      selector:
+        select:
+          translation_key: min_quality
+          options: [none, low, fair, good, excellent]
+    reuse:
+      default: true
+      selector:
+        boolean:
+
+check_picture:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    source:
+      required: true
+      example: /media/photos/beach.jpg
+      selector:
+        text:
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: pick
+          options: [random, newest, oldest, daily]
+    matte:
+      example: shadowbox_polar
+      selector:
+        text:
+
+send_collage:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    sources:
+      required: true
+      example: '["/media/photos/family"]'
+      selector:
+        text:
+          multiple: true
+    count:
+      selector:
+        number:
+          min: 1
+          max: 6
+          mode: box
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: pick
+          options: [random, newest, oldest, daily]
+    layout:
+      default: auto
+      selector:
+        select:
+          translation_key: layout
+          options: [auto, pair, featured, grid, triptych, strip, free]
+    background:
+      default: night
+      example: night
+      selector:
+        text:
+    gutter:
+      default: 0.02
+      selector:
+        number:
+          min: 0
+          max: 0.05
+          step: 0.005
+          mode: slider
+    effect:
+      selector:
+        select:
+          translation_key: effect
+          options: [original, mist, sunwash, ember, noir, fade]
+    effect_strength:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    grain:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    title:
+      selector:
+        text:
+    show:
+      default: true
+      selector:
+        boolean:
+    slot:
+      example: family_collage
+      selector:
+        text:
+
+send_wall:
+  fields:
+    screens:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: framedeck
+            domain: media_player
+    source:
+      required: true
+      example: /media/photos/panorama.jpg
+      selector:
+        text:
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: pick
+          options: [random, newest, oldest, daily]
+    gap:
+      selector:
+        number:
+          min: 0
+          max: 0.5
+          step: 0.01
+          mode: box
+    focus:
+      default: smart
+      selector:
+        select:
+          translation_key: focus
+          options: [smart, center, top, bottom, left, right]
+    effect:
+      selector:
+        select:
+          translation_key: effect
+          options: [original, mist, sunwash, ember, noir, fade]
+    effect_strength:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    grain:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    title:
+      selector:
+        text:
+    show:
+      default: true
+      selector:
+        boolean:
+    slot:
+      example: wall
+      selector:
+        text:
+
+send_museum_artwork:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    query:
+      example: monet
+      selector:
+        text:
+    artwork:
+      example: cleveland:135382
+      selector:
+        text:
+    museums:
+      selector:
+        select:
+          multiple: true
+          translation_key: museums
+          options: [met, cleveland, rijks]
+    kind:
+      selector:
+        select:
+          translation_key: museum_kind
+          options: [paintings, all]
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: museum_pick
+          options: [random, daily]
+    same_on_all:
+      default: true
+      selector:
+        boolean:
+    fit:
+      selector:
+        select:
+          translation_key: fit
+          options: [auto, keep, fill, fit, fit_blur]
+    focus:
+      default: smart
+      selector:
+        select:
+          translation_key: focus
+          options: [smart, center, top, bottom, left, right]
+    matte:
+      example: modern_warm
+      selector:
+        text:
+    frame:
+      selector:
+        select:
+          translation_key: frame
+          options: [none, christmas, festive, snow, winter, valentine, halloween, gilded]
+    effect:
+      selector:
+        select:
+          translation_key: effect
+          options: [original, mist, sunwash, ember, noir, fade]
+    effect_strength:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    grain:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    caption:
+      default: false
+      selector:
+        boolean:
+    caption_position:
+      default: bottom_left
+      selector:
+        select:
+          translation_key: caption_position
+          options: [bottom_left, bottom_right, top_left, top_right]
+    background:
+      example: "#000000"
+      selector:
+        text:
+    show:
+      default: true
+      selector:
+        boolean:
+    slot:
+      example: artwork_of_the_day
+      selector:
+        text:
+    min_quality:
+      selector:
+        select:
+          translation_key: min_quality
+          options: [none, low, fair, good, excellent]
+    reuse:
+      default: true
+      selector:
+        boolean:
+
+search_museums:
+  fields:
+    query:
+      example: vermeer
+      selector:
+        text:
+    museums:
+      selector:
+        select:
+          multiple: true
+          translation_key: museums
+          options: [met, cleveland, rijks]
+    kind:
+      selector:
+        select:
+          translation_key: museum_kind
+          options: [paintings, all]
+    page:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 200
+          mode: box
+
+show_artwork:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    content_id:
+      required: true
+      example: MY_F0012
+      selector:
+        text:
+
+show_random:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    favorites_only:
+      default: false
+      selector:
+        boolean:
+
+delete_artworks:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    content_ids:
+      example: '["MY_F0012"]'
+      selector:
+        text:
+          multiple: true
+    sent_by_home_assistant:
+      default: false
+      selector:
+        boolean:
+    keep_favorites:
+      default: true
+      selector:
+        boolean:
+
+set_favorite:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    content_id:
+      example: MY_F0012
+      selector:
+        text:
+    favorite:
+      default: true
+      selector:
+        boolean:
+
+set_matte:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    content_id:
+      example: MY_F0012
+      selector:
+        text:
+    matte:
+      required: true
+      example: shadowbox_polar
+      selector:
+        text:
+
+set_rotation:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    minutes:
+      example: 60
+      selector:
+        number:
+          min: 0
+          max: 10080
+          mode: box
+          unit_of_measurement: min
+    shuffle:
+      selector:
+        boolean:
+
+list_artworks:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player

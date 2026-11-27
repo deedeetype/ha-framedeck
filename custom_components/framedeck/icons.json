@@ -1,0 +1,43 @@
+{
+  "entity": {
+    "image": {
+      "artwork": { "default": "mdi:image-frame" }
+    },
+    "switch": {
+      "art_mode": { "default": "mdi:palette", "state": { "off": "mdi:palette-outline" } },
+      "shuffle": { "default": "mdi:shuffle-variant", "state": { "off": "mdi:shuffle-disabled" } }
+    },
+    "number": {
+      "brightness": { "default": "mdi:brightness-6" }
+    },
+    "select": {
+      "rotation": { "default": "mdi:timer-play-outline", "state": { "off": "mdi:timer-off-outline" } }
+    },
+    "button": {
+      "next": { "default": "mdi:skip-next" },
+      "previous": { "default": "mdi:skip-previous" },
+      "random": { "default": "mdi:dice-5-outline" },
+      "refresh": { "default": "mdi:refresh" }
+    },
+    "sensor": {
+      "current_artwork": { "default": "mdi:image-text" },
+      "artworks": { "default": "mdi:image-multiple-outline" },
+      "last_picture_quality": { "default": "mdi:image-check-outline" }
+    }
+  },
+  "services": {
+    "send_picture": { "service": "mdi:image-plus" },
+    "check_picture": { "service": "mdi:image-search-outline" },
+    "send_collage": { "service": "mdi:view-dashboard-variant-outline" },
+    "send_wall": { "service": "mdi:view-column-outline" },
+    "send_museum_artwork": { "service": "mdi:bank" },
+    "search_museums": { "service": "mdi:bank-outline" },
+    "show_artwork": { "service": "mdi:image-frame" },
+    "show_random": { "service": "mdi:dice-5-outline" },
+    "delete_artworks": { "service": "mdi:image-remove-outline" },
+    "set_favorite": { "service": "mdi:star-outline" },
+    "set_matte": { "service": "mdi:image-filter-frames" },
+    "set_rotation": { "service": "mdi:timer-play-outline" },
+    "list_artworks": { "service": "mdi:format-list-bulleted" }
+  }
+}

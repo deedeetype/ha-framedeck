@@ -1,0 +1,86 @@
+blueprint:
+  name: "FrameDeck: art when someone is in the room"
+  description: >-
+    The Frame TV shows its art when someone is in the room and switches its screen off when the room has been
+    empty for a while. It never interrupts someone who is watching TV.
+  domain: automation
+  source_url: https://github.com/deedeetype/ha-framedeck/blob/main/blueprints/automation/framedeck/presence.yaml
+  homeassistant:
+    min_version: "2025.8.0"
+  input:
+    presence:
+      name: Presence
+      description: A motion or occupancy sensor of the room.
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    tv:
+      name: TV
+      selector:
+        entity:
+          filter:
+            integration: framedeck
+            domain: media_player
+    empty_for:
+      name: Switch off after the room has been empty for
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+          mode: box
+    not_before:
+      name: Never show art before
+      default: "06:30:00"
+      selector:
+        time:
+    not_after:
+      name: Never show art after
+      default: "23:30:00"
+      selector:
+        time:
+
+mode: restart
+
+variables:
+  tv: !input tv
+
+triggers:
+  - trigger: state
+    entity_id: !input presence
+    to: "on"
+    id: someone
+  - trigger: state
+    entity_id: !input presence
+    to: "off"
+    for:
+      minutes: !input empty_for
+    id: empty
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: someone
+          - condition: time
+            after: !input not_before
+            before: !input not_after
+          # "off": the screen is off. "idle" means someone is watching TV: leave it alone.
+          - condition: template
+            value_template: "{{ is_state(tv, 'off') }}"
+        sequence:
+          - action: media_player.turn_on
+            target:
+              entity_id: !input tv
+      - conditions:
+          - condition: trigger
+            id: empty
+          # only when the TV shows art: never switch off a film
+          - condition: template
+            value_template: "{{ is_state(tv, 'on') and state_attr(tv, 'art_mode') }}"
+        sequence:
+          - action: media_player.turn_off
+            target:
+              entity_id: !input tv

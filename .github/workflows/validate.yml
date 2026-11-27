@@ -1,0 +1,72 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"   # weekly: a new Home Assistant must not break it unnoticed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: oldest supported Home Assistant
+            python: "3.13"
+            # pytest-homeassistant-custom-component 0.13.272 pins Home Assistant 2025.8.3
+            install: pytest-homeassistant-custom-component==0.13.272
+            pinned: true
+          - name: newest Home Assistant
+            python: "3.14"
+            install: pytest-homeassistant-custom-component
+            pinned: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install ${{ matrix.install }} pytest-timeout websockets cryptography pyyaml
+      - name: Keep to that Home Assistant's own versions
+        if: matrix.pinned
+        # an old Home Assistant with today's libraries is not what anyone runs: apply the versions it shipped with
+        run: |
+          constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
+          pip install -c "$constraints" homeassistant websockets cryptography pyyaml
+          pip install "pycares<5"
+      - name: Home Assistant version
+        run: python -c "from homeassistant.const import __version__ as v; print(v)"
+      - name: Tests
+        run: pytest -q --timeout=60 -p no:cacheprovider
+
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration

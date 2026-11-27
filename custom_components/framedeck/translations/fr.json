@@ -1,0 +1,745 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Ajouter un téléviseur Samsung The Frame",
+        "description": "Allumez le téléviseur, puis entrez son adresse. Le téléviseur vous demandera d'autoriser la connexion : gardez la télécommande à portée de main.",
+        "data": {
+          "host": "Adresse du téléviseur"
+        },
+        "data_description": {
+          "host": "L'adresse IP du téléviseur, par exemple 192.168.1.50. Sur le téléviseur : Paramètres > Général > Réseau > État du réseau > Paramètres IP."
+        }
+      },
+      "confirm": {
+        "title": "{name}",
+        "description": "Un téléviseur Samsung The Frame a été trouvé : {name} ({model}) à l'adresse {host}.\n\nAllumez-le et gardez la télécommande à portée de main : le téléviseur vous demandera d'autoriser la connexion."
+      },
+      "pair_failed": {
+        "title": "Le téléviseur n'a pas accepté la connexion",
+        "description": "Validez pour redemander à {name}."
+      },
+      "reauth_confirm": {
+        "title": "Autoriser de nouveau Home Assistant",
+        "description": "{name} n'accepte plus Home Assistant. Allumez le téléviseur et validez : il vous demandera d'autoriser la connexion."
+      },
+      "reconfigure": {
+        "title": "Nouvelle adresse pour {name}",
+        "description": "Entrez l'adresse actuelle du téléviseur.",
+        "data": {
+          "host": "Adresse du téléviseur"
+        },
+        "data_description": {
+          "host": "L'adresse IP du téléviseur, par exemple 192.168.1.50. Sur le téléviseur : Paramètres > Général > Réseau > État du réseau > Paramètres IP."
+        }
+      }
+    },
+    "progress": {
+      "waiting_for_tv": "Regardez {name} : choisissez **Autoriser** avec la télécommande.\n\nRien à l'écran ? Assurez-vous que le téléviseur est allumé, pas seulement en veille Art."
+    },
+    "error": {
+      "cannot_connect": "Aucun téléviseur Samsung ne répond à cette adresse. Vérifiez l'adresse, et que le téléviseur est allumé et sur le même réseau.",
+      "not_frame": "Ce téléviseur Samsung n'annonce pas le mode Art : ce n'est pas un The Frame.",
+      "invalid_host": "Cette adresse n'est pas valide.",
+      "another_tv": "Cette adresse est celle d'un autre téléviseur.",
+      "declined": "La connexion a été refusée sur le téléviseur. Si vous avez choisi Refuser par erreur : sur le téléviseur, Paramètres > Général > Gestionnaire de périphériques externes > Gestionnaire de connexion des appareils > Liste des appareils, retirez FrameDeck HA, puis réessayez.",
+      "asleep": "Le téléviseur n'a pas répondu à temps. Allumez-le avec la télécommande, puis réessayez.",
+      "pair_failed": "Le téléviseur a répondu quelque chose d'inattendu. Réessayez."
+    },
+    "abort": {
+      "already_configured": "Ce téléviseur est déjà configuré.",
+      "already_in_progress": "La configuration de ce téléviseur est déjà en cours.",
+      "cannot_connect": "Le téléviseur ne répond pas.",
+      "not_frame": "Ce téléviseur Samsung n'est pas un The Frame.",
+      "reauth_successful": "Home Assistant est de nouveau autorisé.",
+      "reconfigure_successful": "L'adresse a été mise à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de FrameDeck",
+        "description": "Ce qui s'applique à une image quand une automatisation ne précise rien.",
+        "data": {
+          "orientation": "Sens du téléviseur",
+          "default_fit": "Mise en page",
+          "default_matte": "Passe-partout",
+          "min_quality": "Qualité minimale",
+          "keep_sent": "Images à garder",
+          "museums": "Musées",
+          "museum_kind": "Type d'œuvres",
+          "wall_gap": "Écart avec l'écran voisin",
+          "scan_interval": "Interroger le téléviseur toutes les"
+        },
+        "data_description": {
+          "orientation": "Vertical : les images sont préparées en 2160 x 3840.",
+          "default_matte": "type_couleur, par exemple shadowbox_polar, ou none.",
+          "min_quality": "Les images sous ce niveau sont refusées.",
+          "keep_sent": "Home Assistant supprime ses images les plus anciennes au-delà de ce nombre. Jamais un favori, jamais l'image à l'écran, jamais une image envoyée d'ailleurs. 0 : ne jamais supprimer.",
+          "wall_gap": "Pour une image répartie sur plusieurs téléviseurs : la distance entre deux écrans, en fraction de la largeur d'un écran."
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "artwork": {
+        "name": "Œuvre"
+      }
+    },
+    "switch": {
+      "art_mode": {
+        "name": "Mode Art"
+      },
+      "shuffle": {
+        "name": "Diaporama aléatoire"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Luminosité du mode Art"
+      }
+    },
+    "select": {
+      "rotation": {
+        "name": "Diaporama",
+        "state": {
+          "off": "Arrêté",
+          "m3": "Toutes les 3 minutes",
+          "m15": "Toutes les 15 minutes",
+          "h1": "Toutes les heures",
+          "h12": "Toutes les 12 heures",
+          "d1": "Tous les jours",
+          "d7": "Toutes les semaines"
+        }
+      }
+    },
+    "button": {
+      "next": {
+        "name": "Œuvre suivante"
+      },
+      "previous": {
+        "name": "Œuvre précédente"
+      },
+      "random": {
+        "name": "Œuvre au hasard"
+      },
+      "refresh": {
+        "name": "Relire la bibliothèque"
+      }
+    },
+    "sensor": {
+      "current_artwork": {
+        "name": "Œuvre à l'écran"
+      },
+      "artworks": {
+        "name": "Œuvres enregistrées",
+        "unit_of_measurement": "images"
+      },
+      "last_picture_quality": {
+        "name": "Qualité de la dernière image envoyée",
+        "state": {
+          "low": "Faible",
+          "fair": "Passable",
+          "good": "Bonne",
+          "excellent": "Excellente"
+        }
+      }
+    }
+  },
+  "selector": {
+    "fit": {
+      "options": {
+        "auto": "Automatique",
+        "keep": "Telle quelle (le téléviseur recadre)",
+        "fill": "Remplir l'écran (recadrer)",
+        "fit": "Image entière, bandes unies",
+        "fit_blur": "Image entière, fond flou"
+      }
+    },
+    "min_quality": {
+      "options": {
+        "none": "Aucun minimum",
+        "low": "Faible",
+        "fair": "Passable",
+        "good": "Bonne",
+        "excellent": "Excellente"
+      }
+    },
+    "museums": {
+      "options": {
+        "met": "The Met (New York)",
+        "cleveland": "Cleveland Museum of Art",
+        "rijks": "Rijksmuseum (Amsterdam)"
+      }
+    },
+    "museum_kind": {
+      "options": {
+        "paintings": "Peintures",
+        "all": "Tout"
+      }
+    },
+    "museum_pick": {
+      "options": {
+        "random": "Au hasard",
+        "daily": "Une par jour"
+      }
+    },
+    "orientation": {
+      "options": {
+        "landscape": "Horizontal",
+        "portrait": "Vertical"
+      }
+    },
+    "pick": {
+      "options": {
+        "random": "Au hasard",
+        "newest": "La plus récente",
+        "oldest": "La plus ancienne",
+        "daily": "Une par jour"
+      }
+    },
+    "focus": {
+      "options": {
+        "smart": "Intelligent",
+        "center": "Centre",
+        "top": "Haut",
+        "bottom": "Bas",
+        "left": "Gauche",
+        "right": "Droite"
+      }
+    },
+    "frame": {
+      "options": {
+        "none": "Aucun",
+        "christmas": "Noël",
+        "festive": "Rouge festif",
+        "snow": "Neige",
+        "winter": "Nuit d'hiver",
+        "valentine": "Saint-Valentin",
+        "halloween": "Halloween",
+        "gilded": "Cadre doré"
+      }
+    },
+    "effect": {
+      "options": {
+        "original": "Aucun",
+        "mist": "Brume",
+        "sunwash": "Soleil",
+        "ember": "Braise",
+        "noir": "Noir et blanc",
+        "fade": "Délavé"
+      }
+    },
+    "layout": {
+      "options": {
+        "auto": "Automatique",
+        "pair": "Duo",
+        "featured": "Une grande, les autres à côté",
+        "grid": "Grille",
+        "triptych": "Triptyque",
+        "strip": "Bande",
+        "free": "Tirages sur une table"
+      }
+    },
+    "caption_position": {
+      "options": {
+        "bottom_left": "En bas à gauche",
+        "bottom_right": "En bas à droite",
+        "top_left": "En haut à gauche",
+        "top_right": "En haut à droite"
+      }
+    }
+  },
+  "services": {
+    "send_picture": {
+      "name": "Envoyer une image",
+      "description": "Vérifie une image, la met en page pour l'écran et l'envoie au téléviseur. Répond avec ce qui a été envoyé et sa qualité.",
+      "fields": {
+        "source": {
+          "name": "Image",
+          "description": "Un fichier ou un dossier (/media/photos/plage.jpg, /media/photos), une adresse web, une source multimédia, ou une entité caméra ou image (camera.entree). Dans un dossier, une image est choisie."
+        },
+        "pick": {
+          "name": "Choix dans un dossier",
+          "description": "Quelle image du dossier : au hasard, la plus récente, la plus ancienne, ou une par jour (la même toute la journée)."
+        },
+        "fit": {
+          "name": "Mise en page",
+          "description": "Comment l'image est placée à l'écran. Automatique choisit selon la forme de l'image : telle quelle si elle correspond à l'écran, recadrée si la perte est faible, entière sur fond flou sinon."
+        },
+        "focus": {
+          "name": "Recadrer autour de",
+          "description": "Ce qu'un recadrage conserve. Intelligent cherche où se trouve le détail de l'image."
+        },
+        "matte": {
+          "name": "Passe-partout",
+          "description": "Le passe-partout du téléviseur, sous la forme type_couleur (shadowbox_polar, modern_warm...) ou none. Les types et couleurs offerts par votre téléviseur figurent dans les diagnostics de l'appareil."
+        },
+        "frame": {
+          "name": "Cadre de saison",
+          "description": "Un cadre décoré dessiné autour de l'image (Noël, neige, Saint-Valentin...). Il remplace le passe-partout du téléviseur."
+        },
+        "effect": {
+          "name": "Effet",
+          "description": "Un rendu appliqué à l'image avant l'envoi."
+        },
+        "effect_strength": {
+          "name": "Intensité de l'effet",
+          "description": "De 0 (aucun) à 1 (complet)."
+        },
+        "grain": {
+          "name": "Grain de pellicule",
+          "description": "De 0 (aucun) à 1 (fort)."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Le nom de l'image dans Home Assistant, et la première ligne du cartel."
+        },
+        "subtitle": {
+          "name": "Deuxième ligne",
+          "description": "La deuxième ligne du cartel (artiste, date, lieu)."
+        },
+        "caption": {
+          "name": "Cartel",
+          "description": "Écrire le titre et la deuxième ligne dans un coin de l'image, comme un cartel de musée."
+        },
+        "caption_position": {
+          "name": "Coin du cartel",
+          "description": "Où le cartel est écrit."
+        },
+        "background": {
+          "name": "Couleur des bandes",
+          "description": "La couleur des bandes quand l'image entière est affichée avec des bandes unies, sous la forme #rrggbb."
+        },
+        "show": {
+          "name": "Afficher maintenant",
+          "description": "Afficher l'image une fois envoyée. Désactivé : elle est seulement ajoutée aux images du téléviseur."
+        },
+        "slot": {
+          "name": "Emplacement",
+          "description": "Un nom de votre choix (sonnette, quotidien...). Une image envoyée dans un emplacement remplace la précédente du même emplacement, qui est supprimée du téléviseur."
+        },
+        "min_quality": {
+          "name": "Qualité minimale",
+          "description": "Refuser l'image quand sa résolution est sous ce niveau pour l'écran."
+        },
+        "reuse": {
+          "name": "Ne pas envoyer deux fois",
+          "description": "Quand la même image, préparée de la même façon, est déjà sur le téléviseur, afficher celle-ci au lieu de la renvoyer."
+        }
+      }
+    },
+    "check_picture": {
+      "name": "Vérifier une image",
+      "description": "Mesure une image par rapport à l'écran sans l'envoyer : qualité, netteté, part coupée par un recadrage, et mise en page conseillée.",
+      "fields": {
+        "source": {
+          "name": "Image",
+          "description": "Un fichier ou un dossier (/media/photos/plage.jpg, /media/photos), une adresse web, une source multimédia, ou une entité caméra ou image (camera.entree). Dans un dossier, une image est choisie."
+        },
+        "pick": {
+          "name": "Choix dans un dossier",
+          "description": "Quelle image du dossier : au hasard, la plus récente, la plus ancienne, ou une par jour (la même toute la journée)."
+        },
+        "matte": {
+          "name": "Passe-partout",
+          "description": "Le passe-partout du téléviseur, sous la forme type_couleur (shadowbox_polar, modern_warm...) ou none. Les types et couleurs offerts par votre téléviseur figurent dans les diagnostics de l'appareil."
+        }
+      }
+    },
+    "send_collage": {
+      "name": "Envoyer un collage",
+      "description": "Dispose jusqu'à six images sur une seule image à la taille de l'écran, puis l'envoie.",
+      "fields": {
+        "sources": {
+          "name": "Images",
+          "description": "Des fichiers, des adresses web, des caméras, ou un dossier dans lequel les images sont prises."
+        },
+        "count": {
+          "name": "Nombre d'images",
+          "description": "Combien d'images prendre dans un dossier. Vide : autant que la disposition en contient."
+        },
+        "pick": {
+          "name": "Choix dans un dossier",
+          "description": "Quelle image du dossier : au hasard, la plus récente, la plus ancienne, ou une par jour (la même toute la journée)."
+        },
+        "layout": {
+          "name": "Disposition",
+          "description": "Automatique choisit selon le nombre d'images."
+        },
+        "background": {
+          "name": "Fond",
+          "description": "night, cream, stone, sage, terracotta, navy, ou une couleur sous la forme #rrggbb."
+        },
+        "gutter": {
+          "name": "Espacement",
+          "description": "L'espace entre les images."
+        },
+        "effect": {
+          "name": "Effet",
+          "description": "Un rendu appliqué à l'image avant l'envoi."
+        },
+        "effect_strength": {
+          "name": "Intensité de l'effet",
+          "description": "De 0 (aucun) à 1 (complet)."
+        },
+        "grain": {
+          "name": "Grain de pellicule",
+          "description": "De 0 (aucun) à 1 (fort)."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Le nom du collage dans Home Assistant."
+        },
+        "show": {
+          "name": "Afficher maintenant",
+          "description": "Afficher l'image une fois envoyée. Désactivé : elle est seulement ajoutée aux images du téléviseur."
+        },
+        "slot": {
+          "name": "Emplacement",
+          "description": "Un nom de votre choix (sonnette, quotidien...). Une image envoyée dans un emplacement remplace la précédente du même emplacement, qui est supprimée du téléviseur."
+        }
+      }
+    },
+    "send_wall": {
+      "name": "Répartir une image sur plusieurs téléviseurs",
+      "description": "Découpe une image en panneaux, un par téléviseur accroché côte à côte, et les affiche ensemble.",
+      "fields": {
+        "screens": {
+          "name": "Téléviseurs, de gauche à droite",
+          "description": "Les téléviseurs dans l'ordre où ils sont accrochés au mur."
+        },
+        "source": {
+          "name": "Image",
+          "description": "Un fichier ou un dossier (/media/photos/plage.jpg, /media/photos), une adresse web, une source multimédia, ou une entité caméra ou image (camera.entree). Dans un dossier, une image est choisie."
+        },
+        "pick": {
+          "name": "Choix dans un dossier",
+          "description": "Quelle image du dossier : au hasard, la plus récente, la plus ancienne, ou une par jour (la même toute la journée)."
+        },
+        "gap": {
+          "name": "Écart entre les écrans",
+          "description": "La distance entre deux écrans, en fraction de la largeur d'un écran (0,03 = 3 %). Cette bande de l'image est sautée, pour que les lignes restent droites d'un téléviseur à l'autre. Vide : l'option du téléviseur."
+        },
+        "focus": {
+          "name": "Recadrer autour de",
+          "description": "Ce qu'un recadrage conserve. Intelligent cherche où se trouve le détail de l'image."
+        },
+        "effect": {
+          "name": "Effet",
+          "description": "Un rendu appliqué à l'image avant l'envoi."
+        },
+        "effect_strength": {
+          "name": "Intensité de l'effet",
+          "description": "De 0 (aucun) à 1 (complet)."
+        },
+        "grain": {
+          "name": "Grain de pellicule",
+          "description": "De 0 (aucun) à 1 (fort)."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Le nom de l'image dans Home Assistant, et la première ligne du cartel."
+        },
+        "show": {
+          "name": "Afficher maintenant",
+          "description": "Afficher l'image une fois envoyée. Désactivé : elle est seulement ajoutée aux images du téléviseur."
+        },
+        "slot": {
+          "name": "Emplacement",
+          "description": "Un nom de votre choix (sonnette, quotidien...). Une image envoyée dans un emplacement remplace la précédente du même emplacement, qui est supprimée du téléviseur."
+        }
+      }
+    },
+    "send_museum_artwork": {
+      "name": "Envoyer une œuvre de musée",
+      "description": "Trouve une œuvre du domaine public dans les collections ouvertes du Met, du Cleveland Museum of Art et du Rijksmuseum, puis l'envoie.",
+      "fields": {
+        "query": {
+          "name": "Recherche",
+          "description": "Un mot, un artiste, un sujet (monet, tournesols, hiver). Vide : n'importe quelle œuvre des collections."
+        },
+        "artwork": {
+          "name": "Œuvre précise",
+          "description": "La clé d'une œuvre, telle que donnée par une recherche (cleveland:135382). Le champ de recherche est alors ignoré."
+        },
+        "museums": {
+          "name": "Musées",
+          "description": "Dans quels musées chercher. Vide : tous."
+        },
+        "kind": {
+          "name": "Type d'œuvres",
+          "description": "Les peintures seulement, ou tout ce que les musées conservent."
+        },
+        "pick": {
+          "name": "Choix",
+          "description": "Au hasard, ou une par jour : la même œuvre toute la journée, une autre demain."
+        },
+        "same_on_all": {
+          "name": "Même œuvre sur tous les téléviseurs",
+          "description": "Désactivé : chaque téléviseur reçoit sa propre œuvre."
+        },
+        "fit": {
+          "name": "Mise en page",
+          "description": "Comment l'image est placée à l'écran. Automatique choisit selon la forme de l'image : telle quelle si elle correspond à l'écran, recadrée si la perte est faible, entière sur fond flou sinon."
+        },
+        "focus": {
+          "name": "Recadrer autour de",
+          "description": "Ce qu'un recadrage conserve. Intelligent cherche où se trouve le détail de l'image."
+        },
+        "matte": {
+          "name": "Passe-partout",
+          "description": "Le passe-partout du téléviseur, sous la forme type_couleur (shadowbox_polar, modern_warm...) ou none. Les types et couleurs offerts par votre téléviseur figurent dans les diagnostics de l'appareil."
+        },
+        "frame": {
+          "name": "Cadre de saison",
+          "description": "Un cadre décoré dessiné autour de l'image (Noël, neige, Saint-Valentin...). Il remplace le passe-partout du téléviseur."
+        },
+        "effect": {
+          "name": "Effet",
+          "description": "Un rendu appliqué à l'image avant l'envoi."
+        },
+        "effect_strength": {
+          "name": "Intensité de l'effet",
+          "description": "De 0 (aucun) à 1 (complet)."
+        },
+        "grain": {
+          "name": "Grain de pellicule",
+          "description": "De 0 (aucun) à 1 (fort)."
+        },
+        "caption": {
+          "name": "Cartel",
+          "description": "Écrire le titre et la deuxième ligne dans un coin de l'image, comme un cartel de musée."
+        },
+        "caption_position": {
+          "name": "Coin du cartel",
+          "description": "Où le cartel est écrit."
+        },
+        "background": {
+          "name": "Couleur des bandes",
+          "description": "La couleur des bandes quand l'image entière est affichée avec des bandes unies, sous la forme #rrggbb."
+        },
+        "show": {
+          "name": "Afficher maintenant",
+          "description": "Afficher l'image une fois envoyée. Désactivé : elle est seulement ajoutée aux images du téléviseur."
+        },
+        "slot": {
+          "name": "Emplacement",
+          "description": "Un nom de votre choix (sonnette, quotidien...). Une image envoyée dans un emplacement remplace la précédente du même emplacement, qui est supprimée du téléviseur."
+        },
+        "min_quality": {
+          "name": "Qualité minimale",
+          "description": "Refuser l'image quand sa résolution est sous ce niveau pour l'écran."
+        },
+        "reuse": {
+          "name": "Ne pas envoyer deux fois",
+          "description": "Quand la même image, préparée de la même façon, est déjà sur le téléviseur, afficher celle-ci au lieu de la renvoyer."
+        }
+      }
+    },
+    "search_museums": {
+      "name": "Chercher dans les musées",
+      "description": "Répond avec une page d'œuvres du domaine public et leurs clés, sans rien envoyer.",
+      "fields": {
+        "query": {
+          "name": "Recherche",
+          "description": "Un mot, un artiste, un sujet (monet, tournesols, hiver). Vide : n'importe quelle œuvre des collections."
+        },
+        "museums": {
+          "name": "Musées",
+          "description": "Dans quels musées chercher. Vide : tous."
+        },
+        "kind": {
+          "name": "Type d'œuvres",
+          "description": "Les peintures seulement, ou tout ce que les musées conservent."
+        },
+        "page": {
+          "name": "Page",
+          "description": "0 est la première page."
+        }
+      }
+    },
+    "show_artwork": {
+      "name": "Afficher une image enregistrée",
+      "description": "Affiche une image déjà présente sur le téléviseur, et vérifie que le téléviseur l'affiche.",
+      "fields": {
+        "content_id": {
+          "name": "Image",
+          "description": "L'identifiant donné par le téléviseur (MY_F0012)."
+        }
+      }
+    },
+    "show_random": {
+      "name": "Afficher une image au hasard",
+      "description": "Choisit une des images enregistrées sur le téléviseur, autre que celle à l'écran.",
+      "fields": {
+        "favorites_only": {
+          "name": "Favoris seulement",
+          "description": "Choisir parmi les favoris."
+        }
+      }
+    },
+    "delete_artworks": {
+      "name": "Supprimer des images",
+      "description": "Supprime des images du téléviseur. Les images de l'Art Store ne sont jamais touchées.",
+      "fields": {
+        "content_ids": {
+          "name": "Images",
+          "description": "Les identifiants des images à supprimer."
+        },
+        "sent_by_home_assistant": {
+          "name": "Tout ce que Home Assistant a envoyé",
+          "description": "Supprimer toutes les images que cette intégration a envoyées. Celles envoyées d'un téléphone ou d'une autre app restent."
+        },
+        "keep_favorites": {
+          "name": "Garder les favoris",
+          "description": "Ne jamais supprimer une image marquée comme favorite."
+        }
+      }
+    },
+    "set_favorite": {
+      "name": "Marquer comme favori",
+      "description": "Ajoute une image aux favoris du téléviseur, ou l'en retire.",
+      "fields": {
+        "content_id": {
+          "name": "Image",
+          "description": "L'identifiant donné par le téléviseur (MY_F0012). Vide : l'image à l'écran."
+        },
+        "favorite": {
+          "name": "Favori",
+          "description": "Désactivé la retire des favoris."
+        }
+      }
+    },
+    "set_matte": {
+      "name": "Changer le passe-partout",
+      "description": "Change le passe-partout d'une image enregistrée. Un téléviseur ne le permet que pour les images envoyées par cette intégration.",
+      "fields": {
+        "content_id": {
+          "name": "Image",
+          "description": "L'identifiant donné par le téléviseur (MY_F0012). Vide : l'image à l'écran."
+        },
+        "matte": {
+          "name": "Passe-partout",
+          "description": "Le passe-partout du téléviseur, sous la forme type_couleur (shadowbox_polar, modern_warm...) ou none. Les types et couleurs offerts par votre téléviseur figurent dans les diagnostics de l'appareil."
+        }
+      }
+    },
+    "set_rotation": {
+      "name": "Régler le diaporama",
+      "description": "Règle la fréquence à laquelle le téléviseur change d'image tout seul. Le diaporama tourne sur le téléviseur.",
+      "fields": {
+        "minutes": {
+          "name": "Toutes les",
+          "description": "En minutes. 0 arrête le diaporama."
+        },
+        "shuffle": {
+          "name": "Ordre aléatoire",
+          "description": "Vide : inchangé."
+        }
+      }
+    },
+    "list_artworks": {
+      "name": "Lister les images",
+      "description": "Répond avec les images enregistrées sur le téléviseur et celle à l'écran.",
+      "fields": {}
+    }
+  },
+  "exceptions": {
+    "tv_unreachable": {
+      "message": "Le téléviseur ne répond pas sur le réseau ({detail})."
+    },
+    "tv_unauthorized": {
+      "message": "Le téléviseur refuse Home Assistant. Autorisez-le de nouveau depuis la page de l'intégration."
+    },
+    "tv_timeout": {
+      "message": "Le téléviseur n'a pas répondu à temps. Vérifiez qu'il est allumé, puis réessayez."
+    },
+    "tv_tv_refused": {
+      "message": "Le téléviseur a refusé la demande. {detail}"
+    },
+    "tv_protocol": {
+      "message": "Le téléviseur a répondu quelque chose d'inattendu. {detail}"
+    },
+    "tv_not_frame": {
+      "message": "Ce téléviseur n'annonce pas le mode Art."
+    },
+    "tv_gone": {
+      "message": "Cette image n'est plus sur le téléviseur."
+    },
+    "tv_unknown": {
+      "message": "{detail}"
+    },
+    "not_ready": {
+      "message": "{name} n'est pas encore prêt."
+    },
+    "did_not_wake": {
+      "message": "{name} ne s'est pas réveillé. Allumez-le avec la télécommande."
+    },
+    "tv_asleep": {
+      "message": "{name} est éteint. Allumez-le, ou envoyez avec « Afficher maintenant » pour que Home Assistant le réveille."
+    },
+    "library_empty": {
+      "message": "{name} ne contient encore aucune image à vous."
+    },
+    "unknown_matte": {
+      "message": "« {matte} » n'est pas un passe-partout offert par ce téléviseur. Utilisez none, ou type_couleur avec un type parmi : {types} ; et une couleur parmi : {colors}."
+    },
+    "unreadable_picture": {
+      "message": "Ce n'est pas une image lisible ({detail})."
+    },
+    "bad_option": {
+      "message": "{detail}"
+    },
+    "quality_too_low": {
+      "message": "L'image fait {width} x {height} : sa qualité pour cet écran est « {quality} », sous le minimum « {minimum} ». Rien n'a été envoyé."
+    },
+    "source_not_found": {
+      "message": "Rien n'a été trouvé à {source}."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant n'a pas le droit de lire {source}. Utilisez le dossier média, ou ajoutez le dossier à allowlist_external_dirs."
+    },
+    "folder_empty": {
+      "message": "Le dossier {source} ne contient aucune image."
+    },
+    "source_too_large": {
+      "message": "{source} est trop volumineux."
+    },
+    "download_failed": {
+      "message": "{source} n'a pas pu être téléchargé ({detail})."
+    },
+    "bad_source": {
+      "message": "« {source} » n'est pas une provenance d'image valide. Utilisez un fichier, un dossier, une adresse web, une source multimédia, ou une entité caméra ou image."
+    },
+    "entity_no_picture": {
+      "message": "{source} n'a fourni aucune image ({detail})."
+    },
+    "not_a_frame": {
+      "message": "{entity} n'est pas un téléviseur FrameDeck."
+    },
+    "no_target": {
+      "message": "Choisissez le téléviseur concerné."
+    },
+    "wall_same_tv": {
+      "message": "Le même téléviseur figure deux fois."
+    },
+    "museum_nothing": {
+      "message": "Aucune œuvre du domaine public n'a été trouvée pour « {query} »."
+    },
+    "museum_failed": {
+      "message": "Le musée n'a pas pu fournir l'œuvre : {detail}"
+    },
+    "delete_nothing": {
+      "message": "Indiquez quelles images supprimer."
+    },
+    "nothing_on_screen": {
+      "message": "{name} n'affiche aucune image à vous en ce moment."
+    },
+    "matte_refused": {
+      "message": "Le téléviseur a refusé de changer le passe-partout ({detail}). Il ne le permet que pour les images envoyées par cette intégration, et pas toujours pour celle à l'écran."
+    }
+  }
+}

@@ -1,0 +1,15 @@
+Thumbnails for the fake TV (iOS UI tests and screenshots). All works are CC0 (public domain),
+from the Cleveland Museum of Art Open Access API, cropped to 480x270 like a TV thumbnail.
+
+01.jpg  Twilight in the Wilderness — Frederic Edwin Church (American, 1826–1900) — Cleveland Museum of Art, CC0, id 141639
+02.jpg  Vale of Kashmir — Robert S. Duncanson (American, 1821–1872) — Cleveland Museum of Art, CC0, id 171296
+03.jpg  View of Florence — Thomas Cole (American, born England,1801–1848) — Cleveland Museum of Art, CC0, id 136911
+04.jpg  A Home in the Wilderness — Sanford Robinson Gifford (American, 1823–1880) — Cleveland Museum of Art, CC0, id 144968
+05.jpg  View of Schroon Mountain, Essex County, New York, After a Storm — Thomas Cole (American, born England,1801–1848) — Cleveland Museum of Art, CC0, id 93014
+06.jpg  Landscape at Saint-André, Near Marseilles — Paul Guigou (French, 1834–1871) — Cleveland Museum of Art, CC0, id 150054
+07.jpg  La Cervara, the Roman Campagna — Jean Baptiste Camille Corot (French, 1796–1875) — Cleveland Museum of Art, CC0, id 140078
+08.jpg  Italian Landscape — Claude Lorrain (French, 1604–1682) — Cleveland Museum of Art, CC0, id 125093
+09.jpg  Arkville Landscape — Alexander H. Wyant (American, 1836–1892) — Cleveland Museum of Art, CC0, id 109240
+10.jpg  Landscape with Haywain — Worthington Whittredge (American, 1820–1910) — Cleveland Museum of Art, CC0, id 148215
+11.jpg  Landscape with Rider on White Horse — Jean Achille Benouville (French, 1815–1891) — Cleveland Museum of Art, CC0, id 168366
+12.jpg  Landscape Near Paris — Georges Michel (French, 1763–1843) — Cleveland Museum of Art, CC0, id 148365

@@ -1,0 +1,6 @@
+pytest-homeassistant-custom-component
+pytest-timeout
+websockets
+cryptography
+pyyaml
+ruff

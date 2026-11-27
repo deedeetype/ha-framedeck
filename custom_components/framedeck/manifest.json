@@ -1,0 +1,28 @@
+{
+  "domain": "framedeck",
+  "name": "FrameDeck for Samsung The Frame",
+  "after_dependencies": ["frontend", "media_source", "camera"],
+  "codeowners": ["@deedeetype"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
+  "documentation": "https://github.com/deedeetype/ha-framedeck",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/deedeetype/ha-framedeck/issues",
+  "loggers": ["custom_components.framedeck"],
+  "requirements": [],
+  "ssdp": [
+    {
+      "st": "urn:samsung.com:device:RemoteControlReceiver:1"
+    }
+  ],
+  "version": "0.1.0",
+  "zeroconf": [
+    {
+      "type": "_airplay._tcp.local.",
+      "properties": {
+        "manufacturer": "samsung*"
+      }
+    }
+  ]
+}

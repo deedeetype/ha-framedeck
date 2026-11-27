@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "ASYNC"]
+# ASYNC109: every call to a TV takes its own time limit on purpose (a thumbnail is not an upload).
+ignore = ["E731", "UP041", "ASYNC109"]

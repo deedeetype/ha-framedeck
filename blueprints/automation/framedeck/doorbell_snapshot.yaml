@@ -1,0 +1,90 @@
+blueprint:
+  name: "FrameDeck: doorbell snapshot on the TV"
+  description: >-
+    When someone rings, a snapshot of the camera goes on the Frame TV for a moment, then the picture that was
+    there before comes back. It is a still picture, not live video.
+  domain: automation
+  source_url: https://github.com/deedeetype/ha-framedeck/blob/main/blueprints/automation/framedeck/doorbell_snapshot.yaml
+  homeassistant:
+    min_version: "2025.8.0"
+  input:
+    doorbell:
+      name: Doorbell
+      description: The entity that changes when someone rings (a binary sensor that turns on, or an event entity).
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+            - domain: event
+    camera:
+      name: Camera
+      selector:
+        entity:
+          filter:
+            - domain: camera
+            - domain: image
+    tv:
+      name: TV
+      selector:
+        entity:
+          filter:
+            integration: framedeck
+            domain: media_player
+    only_in_art_mode:
+      name: Only when the TV shows art
+      description: Do nothing while someone is watching TV, or while the TV is off.
+      default: true
+      selector:
+        boolean:
+    seconds:
+      name: Stay on screen for
+      default: 45
+      selector:
+        number:
+          min: 10
+          max: 600
+          unit_of_measurement: s
+          mode: box
+
+mode: single
+max_exceeded: silent
+
+variables:
+  tv: !input tv
+  only_in_art_mode: !input only_in_art_mode
+
+triggers:
+  - trigger: state
+    entity_id: !input doorbell
+    not_to:
+      - "off"
+      - unavailable
+      - unknown
+
+conditions:
+  - condition: template
+    value_template: "{{ not only_in_art_mode or state_attr(tv, 'art_mode') }}"
+
+actions:
+  - variables:
+      before: "{{ state_attr(tv, 'content_id') }}"
+  - action: framedeck.send_picture
+    target:
+      entity_id: !input tv
+    data:
+      source: !input camera
+      slot: doorbell
+      fit: fit_blur
+      title: Doorbell
+      reuse: false
+  - delay:
+      seconds: !input seconds
+  - if:
+      - condition: template
+        value_template: "{{ before is string and before | length > 0 }}"
+    then:
+      - action: framedeck.show_artwork
+        target:
+          entity_id: !input tv
+        data:
+          content_id: "{{ before }}"

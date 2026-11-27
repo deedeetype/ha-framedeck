@@ -1,0 +1,85 @@
+blueprint:
+  name: "FrameDeck: a photo of yours every day"
+  description: >-
+    Every day, one picture from a folder (your media folder, a network share mounted in Home Assistant) goes on
+    the Frame TV. The previous one is removed from the TV. Pictures too small for the screen are skipped.
+  domain: automation
+  source_url: https://github.com/deedeetype/ha-framedeck/blob/main/blueprints/automation/framedeck/daily_photo.yaml
+  homeassistant:
+    min_version: "2025.8.0"
+  input:
+    tv:
+      name: TV
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: framedeck
+            domain: media_player
+    folder:
+      name: Folder
+      description: >-
+        For example /media/photos. Sub-folders are included. Outside the media folder, add the folder to
+        allowlist_external_dirs in configuration.yaml.
+      default: /media/photos
+      selector:
+        text:
+    at:
+      name: Time
+      default: "08:00:00"
+      selector:
+        time:
+    frame:
+      name: Seasonal frame
+      default: none
+      selector:
+        select:
+          options:
+            - none
+            - christmas
+            - festive
+            - snow
+            - winter
+            - valentine
+            - halloween
+            - gilded
+    min_quality:
+      name: Skip pictures below this quality
+      default: fair
+      selector:
+        select:
+          options:
+            - none
+            - low
+            - fair
+            - good
+            - excellent
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input at
+
+actions:
+  # A picture that is too small makes the action fail: try a few others before giving up for today.
+  - repeat:
+      count: 5
+      sequence:
+        - action: framedeck.send_picture
+          continue_on_error: true
+          response_variable: sent
+          target:
+            entity_id: !input tv
+          data:
+            source: !input folder
+            pick: random
+            slot: daily_photo
+            frame: !input frame
+            min_quality: !input min_quality
+        - if:
+            - condition: template
+              value_template: "{{ sent is defined and sent.results is defined }}"
+          then:
+            - stop: Sent.

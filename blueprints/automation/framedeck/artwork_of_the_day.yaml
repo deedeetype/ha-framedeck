@@ -1,0 +1,66 @@
+blueprint:
+  name: "FrameDeck: artwork of the day"
+  description: >-
+    Every day at the time you choose, a public-domain work from The Met, the Cleveland Museum of Art and the
+    Rijksmuseum goes on your Frame TV. Yesterday's work is removed from the TV, so the TV never fills up.
+  domain: automation
+  source_url: https://github.com/deedeetype/ha-framedeck/blob/main/blueprints/automation/framedeck/artwork_of_the_day.yaml
+  homeassistant:
+    min_version: "2025.8.0"
+  input:
+    tv:
+      name: TV
+      description: One or several Frame TVs.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: framedeck
+            domain: media_player
+    at:
+      name: Time
+      default: "07:00:00"
+      selector:
+        time:
+    query:
+      name: Theme
+      description: A word, an artist or a subject (landscape, monet, winter). Empty for anything.
+      default: ""
+      selector:
+        text:
+    caption:
+      name: Museum label
+      description: Write the title, the artist and the museum in a corner of the picture.
+      default: true
+      selector:
+        boolean:
+    same_on_all:
+      name: Same work on every TV
+      default: true
+      selector:
+        boolean:
+    show:
+      name: Show it right away
+      description: >-
+        On: the TV is woken and switched to Art Mode. Off: the work is only stored on the TV.
+      default: true
+      selector:
+        boolean:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input at
+
+actions:
+  - action: framedeck.send_museum_artwork
+    target:
+      entity_id: !input tv
+    data:
+      query: !input query
+      pick: daily
+      caption: !input caption
+      same_on_all: !input same_on_all
+      show: !input show
