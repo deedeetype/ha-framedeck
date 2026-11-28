@@ -33,7 +33,7 @@ by device, area, floor or label. Every action answers with data an automation ca
 |---|---|---|---|
 | `source` **(required)** | text |  | A file or a folder (/media/photos/beach.jpg, /media/photos), a web address, a media source, or a camera or image entity (camera.front_door). From a folder, one picture is chosen. |
 | `pick` | `random`, `newest`, `oldest`, `daily` | `random` | Which picture of a folder: at random, the newest, the oldest, or one per day (the same all day). |
-| `fit` | `auto`, `keep`, `fill`, `fit`, `fit_blur` |  | How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise. |
+| `fit` | `auto`, `keep`, `fill`, `fit`, `fit_blur`, `framed` |  | How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise. |
 | `focus` | `smart`, `center`, `top`, `bottom`, `left`, `right` | `smart` | What a crop keeps. Smart looks for where the detail of the picture is. |
 | `matte` | text |  | The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics. |
 | `frame` | `none`, `christmas`, `festive`, `snow`, `winter`, `valentine`, `halloween`, `gilded` |  | A decorated frame drawn around the picture (Christmas, snow, Valentine's Day...). It replaces the TV's matte. |
@@ -119,7 +119,7 @@ Takes no target.
 | `kind` | `paintings`, `all` |  | Paintings only, or everything the museums hold. |
 | `pick` | `random`, `daily` | `random` | At random, or one per day: the same work all day, another one tomorrow. |
 | `same_on_all` | `true` / `false` | `true` | Off: each TV gets its own work. |
-| `fit` | `auto`, `keep`, `fill`, `fit`, `fit_blur` |  | How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise. |
+| `fit` | `auto`, `keep`, `fill`, `fit`, `fit_blur`, `framed` |  | How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise. |
 | `focus` | `smart`, `center`, `top`, `bottom`, `left`, `right` | `smart` | What a crop keeps. Smart looks for where the detail of the picture is. |
 | `matte` | text |  | The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics. |
 | `frame` | `none`, `christmas`, `festive`, `snow`, `winter`, `valentine`, `halloween`, `gilded` |  | A decorated frame drawn around the picture (Christmas, snow, Valentine's Day...). It replaces the TV's matte. |

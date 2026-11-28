@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `fit: framed`: the whole picture, smaller, on a light mat with a soft shadow, over a dark, heavily
+  blurred copy of itself. Made for album covers and square photos, so they look like a framed print instead of
+  a picture with bars. The background follows the picture: the darker the picture, the darker the background.
+
 ## 0.1.0 (2026-11-27)
 
 First release.

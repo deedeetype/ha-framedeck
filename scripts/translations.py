@@ -268,7 +268,8 @@ SERVICES = {
 FITS = {"auto": ("Automatic", "Automatique"), "keep": ("As it is (the TV crops)", "Telle quelle (le téléviseur recadre)"),
         "fill": ("Fill the screen (crop)", "Remplir l'écran (recadrer)"),
         "fit": ("Whole picture, plain bars", "Image entière, bandes unies"),
-        "fit_blur": ("Whole picture, blurred background", "Image entière, fond flou")}
+        "fit_blur": ("Whole picture, blurred background", "Image entière, fond flou"),
+        "framed": ("Framed, on a dark blurred background", "Encadrée, sur un fond flou sombre")}
 QUALITY = {"none": ("No minimum", "Aucun minimum"), "low": ("Low", "Faible"), "fair": ("Fair", "Passable"),
            "good": ("Good", "Bonne"), "excellent": ("Excellent", "Excellente")}
 MUSEUM_NAMES = {"met": ("The Met (New York)", "The Met (New York)"),

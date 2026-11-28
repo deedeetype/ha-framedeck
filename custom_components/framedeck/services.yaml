@@ -19,7 +19,7 @@ send_picture:
       selector:
         select:
           translation_key: fit
-          options: [auto, keep, fill, fit, fit_blur]
+          options: [auto, keep, fill, fit, fit_blur, framed]
     focus:
       default: smart
       selector:
@@ -292,7 +292,7 @@ send_museum_artwork:
       selector:
         select:
           translation_key: fit
-          options: [auto, keep, fill, fit, fit_blur]
+          options: [auto, keep, fill, fit, fit_blur, framed]
     focus:
       default: smart
       selector:

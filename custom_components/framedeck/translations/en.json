@@ -155,7 +155,8 @@
         "keep": "As it is (the TV crops)",
         "fill": "Fill the screen (crop)",
         "fit": "Whole picture, plain bars",
-        "fit_blur": "Whole picture, blurred background"
+        "fit_blur": "Whole picture, blurred background",
+        "framed": "Framed, on a dark blurred background"
       }
     },
     "min_quality": {

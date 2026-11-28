@@ -231,6 +231,7 @@ listed under `allowlist_external_dirs`.
 | `auto` | Chosen from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise. |
 | `fill` | Fills the screen; what does not fit is cropped. `focus: smart` keeps the part with the most detail. |
 | `fit_blur` | The whole picture, on a blurred copy of itself. |
+| `framed` | The whole picture, smaller, on a light mat with a soft shadow, over a dark, heavily blurred copy of itself. Made for album covers and square photos; the darker the picture, the darker the background. |
 | `fit` | The whole picture, with plain bars (`background: "#101014"`). |
 | `keep` | Sent as it is; the TV decides. |
 

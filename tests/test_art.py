@@ -134,6 +134,38 @@ def test_fit_blur_fills_the_bars_with_the_picture_itself():
     assert r > g + 60 and r > b + 60 and r < 200                                   # red, darkened: not a flat black bar
 
 
+def test_framed_puts_the_picture_on_a_mat_over_a_darker_copy_of_itself():
+    out = Image.open(io.BytesIO(imaging.prepare(jpeg(3000, 3000, (200, 30, 30)), TV, "framed").data))
+    assert (out.width, out.height) == TV                                           # a big cover: the whole screen
+    cx, cy = out.width // 2, out.height // 2
+    side = round(out.height * imaging.FRAMED_HEIGHT)
+    r, g, b = out.getpixel((cx, cy))
+    assert r > 180 and g < 70                                                      # the picture, in the middle
+    edge = cx - side // 2 - round(out.height * imaging.FRAMED_MAT) // 2
+    assert min(out.getpixel((edge, cy))) > 225                                     # the light mat beside it
+    br, bg, bb = out.getpixel((5, cy))
+    assert br > bg + 40 and br < 200                                               # its own colour, darker
+
+
+def test_framed_darkens_more_behind_a_dark_picture():
+    dark = Image.open(io.BytesIO(imaging.prepare(jpeg(2000, 2000, (60, 40, 30)), TV, "framed").data))
+    light = Image.open(io.BytesIO(imaging.prepare(jpeg(2000, 2000, (230, 220, 200)), TV, "framed").data))
+    assert sum(dark.getpixel((5, 5))) < sum(light.getpixel((5, 5)))
+    assert sum(dark.getpixel((5, 5))) < 0.85 * sum((60, 40, 30))                   # below the picture itself
+
+
+def test_framed_never_enlarges_a_small_picture():
+    out = Image.open(io.BytesIO(imaging.prepare(jpeg(640, 640, (30, 30, 200)), TV, "framed").data))
+    assert out.height < TV[1] and out.width / out.height == pytest.approx(16 / 9, abs=0.01)
+    assert out.height == pytest.approx(640 / imaging.FRAMED_HEIGHT, abs=2)        # the TV enlarges, not us
+
+
+def test_framed_keeps_a_wide_picture_inside_the_screen():
+    out = Image.open(io.BytesIO(imaging.prepare(jpeg(4000, 1000, (30, 160, 30)), TV, "framed").data))
+    assert (out.width, out.height) == TV
+    assert min(out.getpixel((round(out.width * 0.06), out.height // 2))) < 120     # background left of the mat
+
+
 def test_smart_focus_keeps_the_subject_in_the_crop():
     tall = spot(1200, 3000, 0.5, 0.15)                 # the subject is near the top of a very tall photo
     fx, fy = imaging.busiest_point(tall)
