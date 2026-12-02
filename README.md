@@ -71,11 +71,11 @@ media browser. Five blueprints ready to import.
 
 ## Status of this release
 
-0.1.0 is a first release. So you know exactly what you are installing:
+0.2.0 replaces the museums of 0.1.0 with the FrameDeck gallery and adds the colour tone. So you know exactly what you are installing:
 
 | | |
 |---|---|
-| Verified | 139 automated tests, run against a simulated Frame that speaks the real protocol over real sockets and reproduces behaviours seen on real Frames from 2020 to 2026 (a refused batch of thumbnails, a command never acknowledged, a refused matte, standby). |
+| Verified | 139 automated tests (137 on 2025.8.3), run against a simulated Frame that speaks the real protocol over real sockets and reproduces behaviours seen on real Frames from 2020 to 2026 (a refused batch of thumbnails, a command never acknowledged, a refused matte, standby). |
 | Verified | The automated tests on Home Assistant 2025.8.3 and 2026.10.4 (the newest the test framework supports). In a running Home Assistant 2026.11.3: setup, the actions, the card (light and dark, English and French), each blueprint end to end. Home Assistant's own validation (hassfest). |
 | Verified, live | The gallery: catalogue, thumbnails and 4K files from the published server. |
 | **Not yet verified** | This integration against a physical TV. The engine underneath is the one of the FrameDeck apps for [iPhone](https://apps.apple.com/app/framedeck/id6834689596) and [Mac](https://apps.labwyze.com/app/framedeck/), which are used on real Frames, but the Home Assistant side of it is new. |
