@@ -57,6 +57,7 @@ class FakeFrame:
         self.current: str | None = None
         self.rotation = {"value": "off", "type": "shuffleslideshow", "category_id": "MY-C0002"}
         self.brightness = 5
+        self.color_temperature = 0
         self.fail_next_uploads = 0
         self.hang_uploads = False
         self.slow = 0.0   # seconds a "show" or an upload takes, like a real TV (0 = instant, for the unit tests)
@@ -115,7 +116,8 @@ class FakeFrame:
                         last["width"], last["height"] = Image.open(io.BytesIO(u["data"])).size
                     except Exception:
                         pass
-                body = json.dumps({"last_upload": last, "art_mode": self.art_mode, "brightness": self.brightness, "rotation": self.rotation,
+                body = json.dumps({"last_upload": last, "art_mode": self.art_mode, "brightness": self.brightness,
+                                   "color_temperature": self.color_temperature, "rotation": self.rotation,
                                    "current": self.current, "count": len(self.art), "uploads": len(self.uploads_received),
                                    "ws_connects": self.ws_connects, "refuse_connects": self.refuse_connects})
             r = conn.respond(200, body)
@@ -249,13 +251,17 @@ class FakeFrame:
         if r == "get_artmode_settings":
             return self._reply(ws, req, event="artmode_settings",
                                data=json.dumps([{"item": "brightness", "value": str(self.brightness), "min": "1", "max": "10"},
-                                                {"item": "color_temperature", "value": "0", "min": "-5", "max": "5"},
+                                                {"item": "color_temperature", "value": str(self.color_temperature),
+                                                 "min": "-5", "max": "5"},
                                                 {"item": "motion_sensitivity", "value": "2"},
                                                 {"item": "motion_timer", "value": "30"},
                                                 {"item": "brightness_sensor_setting", "value": "off"}]))
         if r == "set_brightness":
             self.brightness = int(req["value"])
             return self._reply(ws, req, event="brightness_changed", value=self.brightness)
+        if r == "set_color_temperature":
+            self.color_temperature = max(-5, min(5, int(req["value"])))
+            return self._reply(ws, req, event="color_temperature_changed", value=self.color_temperature)
         if r in self.silent_reads:
             return  # never answers this read
         if r == "get_slideshow_status" and not self.rotation_unreadable:

@@ -67,8 +67,6 @@
           "default_matte": "Matte",
           "min_quality": "Minimum quality",
           "keep_sent": "Pictures to keep",
-          "museums": "Museums",
-          "museum_kind": "Kind of works",
           "wall_gap": "Gap to the next screen",
           "scan_interval": "Check the TV every"
         },
@@ -99,6 +97,9 @@
     "number": {
       "brightness": {
         "name": "Art Mode brightness"
+      },
+      "color_temperature": {
+        "name": "Art Mode colour tone"
       }
     },
     "select": {
@@ -167,23 +168,10 @@
         "excellent": "Excellent"
       }
     },
-    "museums": {
-      "options": {
-        "met": "The Met (New York)",
-        "cleveland": "Cleveland Museum of Art",
-        "rijks": "Rijksmuseum (Amsterdam)"
-      }
-    },
-    "museum_kind": {
-      "options": {
-        "paintings": "Paintings",
-        "all": "Everything"
-      }
-    },
-    "museum_pick": {
+    "gallery_pick": {
       "options": {
         "random": "At random",
-        "daily": "One per day"
+        "daily": "Picture of the day"
       }
     },
     "orientation": {
@@ -453,29 +441,25 @@
         }
       }
     },
-    "send_museum_artwork": {
-      "name": "Send a museum artwork",
-      "description": "Finds a public-domain work in the open collections of The Met, the Cleveland Museum of Art and the Rijksmuseum, and sends it.",
+    "send_gallery_artwork": {
+      "name": "Send a gallery artwork",
+      "description": "Sends a work of the FrameDeck gallery: public-domain masterpieces already prepared in 4K for the Frame.",
       "fields": {
         "query": {
           "name": "Search",
-          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: anything from the collections."
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: any work of the gallery."
+        },
+        "collection": {
+          "name": "Collection",
+          "description": "Only this collection of the gallery (impressionists, sea, japan...). Empty: all of them."
         },
         "artwork": {
           "name": "Exact artwork",
-          "description": "The key of one work, as given by a search (cleveland:135382). The search field is then ignored."
-        },
-        "museums": {
-          "name": "Museums",
-          "description": "Which museums to look in. Empty: all of them."
-        },
-        "kind": {
-          "name": "Kind of works",
-          "description": "Paintings only, or everything the museums hold."
+          "description": "The key of one work, as given by a search (gallery:claude-monet-water-lilies). The search is then ignored."
         },
         "pick": {
           "name": "Choice",
-          "description": "At random, or one per day: the same work all day, another one tomorrow."
+          "description": "At random, or the picture of the day: the same work all day (the same as in the FrameDeck apps), another one tomorrow."
         },
         "same_on_all": {
           "name": "Same work on every TV",
@@ -539,21 +523,17 @@
         }
       }
     },
-    "search_museums": {
-      "name": "Search the museums",
-      "description": "Answers with a page of public-domain works and their keys, without sending anything.",
+    "search_gallery": {
+      "name": "Search the gallery",
+      "description": "Answers with a page of works of the gallery and their keys, without sending anything.",
       "fields": {
         "query": {
           "name": "Search",
-          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: anything from the collections."
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: any work of the gallery."
         },
-        "museums": {
-          "name": "Museums",
-          "description": "Which museums to look in. Empty: all of them."
-        },
-        "kind": {
-          "name": "Kind of works",
-          "description": "Paintings only, or everything the museums hold."
+        "collection": {
+          "name": "Collection",
+          "description": "Only this collection of the gallery (impressionists, sea, japan...). Empty: all of them."
         },
         "page": {
           "name": "Page",
@@ -645,6 +625,106 @@
       "name": "List the pictures",
       "description": "Answers with the pictures stored on the TV and the one on screen.",
       "fields": {}
+    },
+    "send_museum_artwork": {
+      "name": "Send a gallery artwork (0.1)",
+      "description": "Sends a work of the FrameDeck gallery: public-domain masterpieces already prepared in 4K for the Frame. (Former name of framedeck.send_gallery_artwork: the museums were replaced by the FrameDeck gallery.)",
+      "fields": {
+        "query": {
+          "name": "Search",
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: any work of the gallery."
+        },
+        "collection": {
+          "name": "Collection",
+          "description": "Only this collection of the gallery (impressionists, sea, japan...). Empty: all of them."
+        },
+        "artwork": {
+          "name": "Exact artwork",
+          "description": "The key of one work, as given by a search (gallery:claude-monet-water-lilies). The search is then ignored."
+        },
+        "pick": {
+          "name": "Choice",
+          "description": "At random, or the picture of the day: the same work all day (the same as in the FrameDeck apps), another one tomorrow."
+        },
+        "same_on_all": {
+          "name": "Same work on every TV",
+          "description": "Off: each TV gets its own work."
+        },
+        "fit": {
+          "name": "Layout",
+          "description": "How the picture is laid on the screen. Automatic chooses from the picture's shape: kept as it is when it matches the screen, cropped when little is lost, shown whole on a blurred background otherwise."
+        },
+        "focus": {
+          "name": "Crop around",
+          "description": "What a crop keeps. Smart looks for where the detail of the picture is."
+        },
+        "matte": {
+          "name": "Matte",
+          "description": "The TV's own matte, as type_colour (shadowbox_polar, modern_warm...) or none. The types and colours your TV offers are listed in the device's diagnostics."
+        },
+        "frame": {
+          "name": "Seasonal frame",
+          "description": "A decorated frame drawn around the picture (Christmas, snow, Valentine's Day...). It replaces the TV's matte."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "A look applied to the picture before it is sent."
+        },
+        "effect_strength": {
+          "name": "Effect strength",
+          "description": "From 0 (none) to 1 (full)."
+        },
+        "grain": {
+          "name": "Film grain",
+          "description": "From 0 (none) to 1 (strong)."
+        },
+        "caption": {
+          "name": "Caption",
+          "description": "Write the title and the second line in a corner of the picture, like a museum label."
+        },
+        "caption_position": {
+          "name": "Caption corner",
+          "description": "Where the caption is written."
+        },
+        "background": {
+          "name": "Bar colour",
+          "description": "The colour of the bars when the whole picture is shown with plain bars, as #rrggbb."
+        },
+        "show": {
+          "name": "Show it now",
+          "description": "Put the picture on screen once it is sent. Off: it is only added to the TV's pictures."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "A name of your choice (doorbell, daily...). A picture sent to a slot replaces the previous one sent to the same slot, which is deleted from the TV."
+        },
+        "min_quality": {
+          "name": "Minimum quality",
+          "description": "Refuse the picture when its resolution is below this level for the screen."
+        },
+        "reuse": {
+          "name": "Do not send twice",
+          "description": "When the same picture, prepared the same way, is already on the TV, show that one instead of sending it again."
+        }
+      }
+    },
+    "search_museums": {
+      "name": "Search the gallery (0.1)",
+      "description": "Answers with a page of works of the gallery and their keys, without sending anything. (Former name of framedeck.search_gallery: the museums were replaced by the FrameDeck gallery.)",
+      "fields": {
+        "query": {
+          "name": "Search",
+          "description": "A word, an artist, a subject (monet, sunflowers, winter). Empty: any work of the gallery."
+        },
+        "collection": {
+          "name": "Collection",
+          "description": "Only this collection of the gallery (impressionists, sea, japan...). Empty: all of them."
+        },
+        "page": {
+          "name": "Page",
+          "description": "0 is the first page."
+        }
+      }
     }
   },
   "exceptions": {
@@ -726,11 +806,11 @@
     "wall_same_tv": {
       "message": "The same TV is listed twice."
     },
-    "museum_nothing": {
-      "message": "No public-domain work was found for \"{query}\"."
+    "gallery_nothing": {
+      "message": "No work of the gallery matches \"{query}\"."
     },
-    "museum_failed": {
-      "message": "The museum could not provide the work: {detail}"
+    "gallery_failed": {
+      "message": "The gallery could not provide the work: {detail}"
     },
     "delete_nothing": {
       "message": "Say which pictures to delete."

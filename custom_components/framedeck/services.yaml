@@ -253,7 +253,7 @@ send_wall:
       selector:
         text:
 
-send_museum_artwork:
+send_gallery_artwork:
   target:
     entity:
       integration: framedeck
@@ -264,25 +264,18 @@ send_museum_artwork:
       selector:
         text:
     artwork:
-      example: cleveland:135382
+      example: gallery:claude-monet-water-lilies
       selector:
         text:
-    museums:
+    collection:
+      example: impressionists
       selector:
-        select:
-          multiple: true
-          translation_key: museums
-          options: [met, cleveland, rijks]
-    kind:
-      selector:
-        select:
-          translation_key: museum_kind
-          options: [paintings, all]
+        text:
     pick:
       default: random
       selector:
         select:
-          translation_key: museum_pick
+          translation_key: gallery_pick
           options: [random, daily]
     same_on_all:
       default: true
@@ -359,23 +352,16 @@ send_museum_artwork:
       selector:
         boolean:
 
-search_museums:
+search_gallery:
   fields:
     query:
       example: vermeer
       selector:
         text:
-    museums:
+    collection:
+      example: impressionists
       selector:
-        select:
-          multiple: true
-          translation_key: museums
-          options: [met, cleveland, rijks]
-    kind:
-      selector:
-        select:
-          translation_key: museum_kind
-          options: [paintings, all]
+        text:
     page:
       default: 0
       selector:
@@ -481,3 +467,120 @@ list_artworks:
     entity:
       integration: framedeck
       domain: media_player
+
+send_museum_artwork:
+  target:
+    entity:
+      integration: framedeck
+      domain: media_player
+  fields:
+    query:
+      example: monet
+      selector:
+        text:
+    artwork:
+      example: gallery:claude-monet-water-lilies
+      selector:
+        text:
+    collection:
+      example: impressionists
+      selector:
+        text:
+    pick:
+      default: random
+      selector:
+        select:
+          translation_key: gallery_pick
+          options: [random, daily]
+    same_on_all:
+      default: true
+      selector:
+        boolean:
+    fit:
+      selector:
+        select:
+          translation_key: fit
+          options: [auto, keep, fill, fit, fit_blur]
+    focus:
+      default: smart
+      selector:
+        select:
+          translation_key: focus
+          options: [smart, center, top, bottom, left, right]
+    matte:
+      example: modern_warm
+      selector:
+        text:
+    frame:
+      selector:
+        select:
+          translation_key: frame
+          options: [none, christmas, festive, snow, winter, valentine, halloween, gilded]
+    effect:
+      selector:
+        select:
+          translation_key: effect
+          options: [original, mist, sunwash, ember, noir, fade]
+    effect_strength:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    grain:
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+          mode: slider
+    caption:
+      default: false
+      selector:
+        boolean:
+    caption_position:
+      default: bottom_left
+      selector:
+        select:
+          translation_key: caption_position
+          options: [bottom_left, bottom_right, top_left, top_right]
+    background:
+      example: "#000000"
+      selector:
+        text:
+    show:
+      default: true
+      selector:
+        boolean:
+    slot:
+      example: artwork_of_the_day
+      selector:
+        text:
+    min_quality:
+      selector:
+        select:
+          translation_key: min_quality
+          options: [none, low, fair, good, excellent]
+    reuse:
+      default: true
+      selector:
+        boolean:
+
+search_museums:
+  fields:
+    query:
+      example: vermeer
+      selector:
+        text:
+    collection:
+      example: impressionists
+      selector:
+        text:
+    page:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 200
+          mode: box

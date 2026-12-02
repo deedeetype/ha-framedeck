@@ -1,8 +1,9 @@
-"""The actions automations call: send, check, collage, wall, museums, and the housekeeping of the TV's library."""
+"""The actions automations call: send, check, collage, wall, the FrameDeck gallery, and the housekeeping of the TV's library."""
 from __future__ import annotations
 
 import asyncio
-import datetime as dt
+import hashlib
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -17,7 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import sources
 from .art import imaging, pipeline, studio, themes
-from .art import museums as museums_mod
+from .art import gallery as gallery_mod
 from .art.pipeline import Recipe
 from .const import (
     DEFAULT_FIT,
@@ -27,8 +28,6 @@ from .const import (
     OPT_DEFAULT_FIT,
     OPT_DEFAULT_MATTE,
     OPT_MIN_QUALITY,
-    OPT_MUSEUM_KIND,
-    OPT_MUSEUMS,
     OPT_ORIENTATION,
     OPT_WALL_GAP,
     SLOT_DAILY,
@@ -36,10 +35,15 @@ from .const import (
 )
 from .coordinator import FrameCoordinator, problem
 
+_LOGGER = logging.getLogger(__name__)
+
 SERVICE_SEND_PICTURE = "send_picture"
 SERVICE_CHECK_PICTURE = "check_picture"
 SERVICE_SEND_COLLAGE = "send_collage"
 SERVICE_SEND_WALL = "send_wall"
+SERVICE_SEND_GALLERY = "send_gallery_artwork"
+SERVICE_SEARCH_GALLERY = "search_gallery"
+# 0.1 names, kept so existing automations keep working: they now use the gallery (the museums are gone)
 SERVICE_SEND_MUSEUM = "send_museum_artwork"
 SERVICE_SEARCH_MUSEUMS = "search_museums"
 SERVICE_SHOW = "show_artwork"
@@ -110,18 +114,20 @@ SEND_WALL_SCHEMA = vol.Schema({
     vol.Optional("title"): cv.string, vol.Optional("show", default=True): cv.boolean,
     vol.Optional("slot"): cv.string,
 })
-MUSEUM_FIELDS = {
+GALLERY_FIELDS = {
     vol.Optional("query", default=""): cv.string,
-    vol.Optional("museums"): vol.All(cv.ensure_list, [vol.In(tuple(museums_mod.SOURCES))]),
-    vol.Optional("kind"): vol.In(museums_mod.KINDS),
+    vol.Optional("collection"): cv.string,
 }
-SEND_MUSEUM_SCHEMA = vol.Schema({
-    **TARGET, **MUSEUM_FIELDS, vol.Optional("artwork"): cv.string,
+SEND_GALLERY_SCHEMA = vol.Schema({
+    **TARGET, **GALLERY_FIELDS, vol.Optional("artwork"): cv.string,
     vol.Optional("pick", default="random"): vol.In(("random", "daily")),
     vol.Optional("same_on_all", default=True): cv.boolean,
     **{k: v for k, v in PICTURE_FIELDS.items() if str(k) not in ("title", "subtitle")},
 })
-SEARCH_MUSEUMS_SCHEMA = vol.Schema({**MUSEUM_FIELDS, vol.Optional("page", default=0): vol.All(vol.Coerce(int), vol.Range(0, 200))})
+SEARCH_GALLERY_SCHEMA = vol.Schema({**GALLERY_FIELDS, vol.Optional("page", default=0): vol.All(vol.Coerce(int), vol.Range(0, 200))})
+# the old names take the same fields; what a 0.1 automation still passes (museums, kind) is let through and ignored
+SEND_MUSEUM_SCHEMA = SEND_GALLERY_SCHEMA.extend({}, extra=vol.ALLOW_EXTRA)
+SEARCH_MUSEUMS_SCHEMA = SEARCH_GALLERY_SCHEMA.extend({}, extra=vol.ALLOW_EXTRA)
 SHOW_SCHEMA = vol.Schema({**TARGET, vol.Required("content_id"): cv.string})
 SHOW_RANDOM_SCHEMA = vol.Schema({**TARGET, vol.Optional("favorites_only", default=False): cv.boolean})
 DELETE_SCHEMA = vol.Schema({
@@ -139,11 +145,15 @@ LIST_SCHEMA = vol.Schema({**TARGET})
 
 # --------------------------------------------------------------------------------------------- helpers
 @callback
-def get_museums(hass: HomeAssistant) -> museums_mod.Museums:
+def get_gallery(hass: HomeAssistant) -> gallery_mod.Gallery:
     data = hass.data.setdefault(DOMAIN, {})
-    if "museums" not in data:
-        data["museums"] = museums_mod.Museums(async_get_clientsession(hass), version=VERSION)
-    return data["museums"]
+    if "gallery" not in data:
+        data["gallery"] = gallery_mod.Gallery(async_get_clientsession(hass), version=VERSION)
+    return data["gallery"]
+
+
+def gallery_lang(hass: HomeAssistant) -> str:
+    return "fr" if (hass.config.language or "").lower().startswith("fr") else "en"
 
 
 @callback
@@ -360,31 +370,24 @@ async def _send_wall(call: ServiceCall) -> ServiceResponse:
                         for i, (c, r) in enumerate(zip(screens, sent, strict=True))]}
 
 
-def _museum_scope(c: FrameCoordinator | None, data: dict[str, Any]) -> tuple[list[str], str]:
-    o = c.entry.options if c else {}
-    return (data.get("museums") or o.get(OPT_MUSEUMS) or list(museums_mod.SOURCES),
-            data.get("kind") or o.get(OPT_MUSEUM_KIND) or "paintings")
-
-
-async def _send_museum(call: ServiceCall) -> ServiceResponse:
+async def _send_gallery(call: ServiceCall) -> ServiceResponse:
     coordinators = await _targets(call)
     hass, data = call.hass, call.data
-    museums = get_museums(hass)
+    gallery = get_gallery(hass)
     daily = data["pick"] == "daily"
     downloads: dict[str, bytes] = {}
     lock = asyncio.Lock()
 
-    async def artwork_for(c: FrameCoordinator) -> museums_mod.Artwork:
+    async def artwork_for(c: FrameCoordinator) -> gallery_mod.Work:
         if data.get("artwork"):
-            return await museums.get(data["artwork"])
-        srcs, kind = _museum_scope(c, data)
+            return await gallery.get(data["artwork"])
+        # one call: the same work on every TV, unless same_on_all is off (then each TV draws its own)
         who = "" if data["same_on_all"] else c.unique_id
-        seed = museums_mod.seed_for(dt.date.today().isoformat(), data["query"], who) if daily else (
-            None if not data["same_on_all"] else museums_mod.seed_for(call.context.id, data["query"]))
-        art = await museums.pick(data["query"], sources=srcs, kind=kind, seed=seed,
+        art = await gallery.pick(data["query"], collection=data.get("collection"), daily=daily,
+                                 seed=_seed(call.context.id, data["query"], who),
                                  orientation=c.entry.options.get(OPT_ORIENTATION, "landscape"))
         if art is None:
-            raise problem("museum_nothing", query=data["query"] or "*")
+            raise problem("gallery_nothing", query=data["query"] or data.get("collection") or "*")
         return art
 
     async def work(c: FrameCoordinator) -> dict[str, Any]:
@@ -392,23 +395,52 @@ async def _send_museum(call: ServiceCall) -> ServiceResponse:
             art = await artwork_for(c)
             async with lock:                       # several TVs showing the same work download it once
                 if art.key not in downloads:
-                    downloads[art.key] = await museums.download(art)
-        except museums_mod.MuseumError as err:
-            raise problem("museum_failed", detail=str(err)) from err
+                    downloads[art.key] = await gallery.download(art)
+        except gallery_mod.GalleryError as err:
+            raise problem("gallery_failed", detail=str(err)) from err
         recipe = _recipe(c, data, title=art.title or art.label, subtitle=art.credit)
         slot = data.get("slot") or (SLOT_DAILY if daily else None)
         result = await c.async_send(downloads[art.key], recipe, show=data["show"], slot=slot,
                                     min_quality=_min_quality(c, data), source=art.key, reuse=data["reuse"])
-        return {**result, "artwork": {k: v for k, v in art.as_dict().items() if k not in ("image_urls",)}}
+        return {**result, "artwork": art.describe(gallery.base, gallery_lang(hass))}
 
     return {"results": await _each(coordinators, work)}
 
 
-async def _search_museums(call: ServiceCall) -> ServiceResponse:
-    srcs, kind = _museum_scope(None, call.data)
-    res = await get_museums(call.hass).search(call.data["query"], sources=srcs, kind=kind, page=call.data["page"])
-    return {"items": [{k: v for k, v in a.as_dict().items() if k != "image_urls"} for a in res.items],
-            "errors": res.errors, "more": res.more}
+def _seed(*parts: Any) -> int:
+    return int.from_bytes(hashlib.sha256("|".join(str(p) for p in parts).encode()).digest()[:8], "big")
+
+
+async def _search_gallery(call: ServiceCall) -> ServiceResponse:
+    gallery = get_gallery(call.hass)
+    try:
+        found = await gallery.find(call.data["query"], call.data.get("collection"))
+        cat = await gallery.catalog()
+    except gallery_mod.GalleryError as err:
+        raise problem("gallery_failed", detail=str(err)) from err
+    page, size = call.data["page"], gallery_mod.PAGE
+    lang = gallery_lang(call.hass)
+    return {"items": [w.describe(cat.base_url, lang) for w in found[page * size:(page + 1) * size]],
+            "total": len(found), "more": (page + 1) * size < len(found),
+            "collections": [{"id": c.id, "name": c.title(lang), "count": c.count} for c in gallery_mod.featured(cat.collections, 1)]}
+
+
+async def _old_name(call: ServiceCall) -> ServiceResponse:
+    if not call.hass.data.setdefault(DOMAIN, {}).get("warned_museums"):
+        call.hass.data[DOMAIN]["warned_museums"] = True
+        _LOGGER.warning("framedeck.%s is now framedeck.%s: the museums were replaced by the FrameDeck gallery. "
+                        "Please update your automations; the old name still works for now.", call.service,
+                        SERVICE_SEND_GALLERY if call.service == SERVICE_SEND_MUSEUM else SERVICE_SEARCH_GALLERY)
+    data = {k: v for k, v in call.data.items() if k not in ("museums", "kind")}
+    schema = SEND_GALLERY_SCHEMA if call.service == SERVICE_SEND_MUSEUM else SEARCH_GALLERY_SCHEMA
+    unknown = set(data) - {str(k) for k in schema.schema} - set(TARGET_KEYS)
+    if unknown:
+        raise vol.Invalid(f"extra keys not allowed: {', '.join(sorted(unknown))}")
+    if str(data.get("artwork", "")).split(":")[0] in ("met", "cleveland", "rijks"):
+        raise problem("gallery_failed", detail=f"{data['artwork']} was a museum work; the gallery uses its own keys "
+                                                 "(see framedeck.search_gallery)")
+    new = ServiceCall(call.hass, call.domain, call.service, data, call.context, call.return_response)
+    return await (_send_gallery(new) if call.service == SERVICE_SEND_MUSEUM else _search_gallery(new))
 
 
 async def _show(call: ServiceCall) -> ServiceResponse:
@@ -491,8 +523,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     add(SERVICE_CHECK_PICTURE, _check_picture, CHECK_PICTURE_SCHEMA, SupportsResponse.ONLY)
     add(SERVICE_SEND_COLLAGE, _send_collage, SEND_COLLAGE_SCHEMA)
     add(SERVICE_SEND_WALL, _send_wall, SEND_WALL_SCHEMA)
-    add(SERVICE_SEND_MUSEUM, _send_museum, SEND_MUSEUM_SCHEMA)
-    add(SERVICE_SEARCH_MUSEUMS, _search_museums, SEARCH_MUSEUMS_SCHEMA, SupportsResponse.ONLY)
+    add(SERVICE_SEND_GALLERY, _send_gallery, SEND_GALLERY_SCHEMA)
+    add(SERVICE_SEARCH_GALLERY, _search_gallery, SEARCH_GALLERY_SCHEMA, SupportsResponse.ONLY)
+    add(SERVICE_SEND_MUSEUM, _old_name, SEND_MUSEUM_SCHEMA)
+    add(SERVICE_SEARCH_MUSEUMS, _old_name, SEARCH_MUSEUMS_SCHEMA, SupportsResponse.ONLY)
     add(SERVICE_SHOW, _show, SHOW_SCHEMA)
     add(SERVICE_SHOW_RANDOM, _show_random, SHOW_RANDOM_SCHEMA)
     add(SERVICE_DELETE, _delete, DELETE_SCHEMA)

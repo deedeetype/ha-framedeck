@@ -662,6 +662,11 @@ class FrameTV:
         async with self.art() as ch:
             await ch.request({"request": "set_brightness", "value": max(1, min(10, int(value)))}, timeout=self.timeout)
 
+    async def set_color_temperature(self, value: int) -> None:
+        """Colour tone of Art Mode, on the Frame's own scale: -5 (warm) ... +5 (cool), like the Samsung apps."""
+        async with self.art() as ch:
+            await ch.request({"request": "set_color_temperature", "value": max(-5, min(5, int(value)))}, timeout=self.timeout)
+
     async def read_rotation(self) -> Rotation:
         """Read on its own short connections: a TV that stays silent on one read would otherwise spoil the rest."""
         for reader in ("get_slideshow_status", "get_auto_rotation_status"):

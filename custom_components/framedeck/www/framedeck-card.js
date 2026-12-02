@@ -5,22 +5,22 @@
  *   entity: media_player.living_room_frame
  *
  * Plain JavaScript, no build step, no dependency: this file is served as it is by the integration.
- * Everything it knows comes from Home Assistant (framedeck/gallery, framedeck/museums/search and the
- * framedeck.* actions); it never talks to the TV or to a museum by itself.
+ * Everything it knows comes from Home Assistant (framedeck/gallery, framedeck/artgallery/browse and the
+ * framedeck.* actions); it never talks to the TV by itself. Gallery thumbnails come from Labwyze's content server.
  */
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 const TEXT = {
   en: {
-    gallery: "On this TV", museums: "Museums", send: "Send",
-    art_mode: "Art Mode", brightness: "Brightness", slideshow: "Slideshow", shuffle: "Shuffle",
+    gallery: "On this TV", museums: "Gallery", send: "Send",
+    art_mode: "Art Mode", brightness: "Brightness", tone: "Colour tone", warm: "Warm", cool: "Cool", slideshow: "Slideshow", shuffle: "Shuffle",
     previous: "Previous", next: "Next", random: "Random", favorite: "Favorite", refresh: "Read the TV again",
     off: "The TV is off", watching: "Someone is watching TV", unavailable: "The TV does not answer",
     wake: "Show the art", not_found: "This entity is not a FrameDeck TV.", choose: "Choose a FrameDeck TV in the card's settings.",
-    empty: "No picture of yours on this TV yet. Send one from the Send tab, or pick a work in Museums.",
+    empty: "No picture of yours on this TV yet. Send one from the Send tab, or pick a work in the Gallery.",
     untitled: "Untitled", art_store: "Art Store picture", from_ha: "Sent by Home Assistant",
     show: "Show", remove: "Delete", sure: "Delete for good?", cancel: "Cancel", matte: "Matte",
-    search: "Monet, sunflowers, winter…", go: "Search", daily: "Artwork of the day", more: "More",
+    search: "Monet, sunflowers, winter…", go: "Search", daily: "Picture of the day", more: "More", all: "All", send_it: "Send to the TV", close: "Close", count: "{n} public-domain masterpieces in 4K, free.",
     paintings: "Paintings", everything: "Everything", nothing: "Nothing found.", sending: "Sending…",
     source: "File, folder, web address or camera", source_hint: "/media/photos · https://… · camera.front_door",
     fit: "Layout", frame: "Seasonal frame", effect: "Effect", caption: "Caption", title: "Title",
@@ -34,15 +34,15 @@ const TEXT = {
     sharp: { sharp: "Sharp", fine: "Fine", soft: "Soft", blurry: "Blurry" },
   },
   fr: {
-    gallery: "Sur ce téléviseur", museums: "Musées", send: "Envoyer",
-    art_mode: "Mode Art", brightness: "Luminosité", slideshow: "Diaporama", shuffle: "Aléatoire",
+    gallery: "Sur ce téléviseur", museums: "Galerie", send: "Envoyer",
+    art_mode: "Mode Art", brightness: "Luminosité", tone: "Ton des couleurs", warm: "Chaud", cool: "Froid", slideshow: "Diaporama", shuffle: "Aléatoire",
     previous: "Précédente", next: "Suivante", random: "Au hasard", favorite: "Favori", refresh: "Relire le téléviseur",
     off: "Le téléviseur est éteint", watching: "Quelqu'un regarde la télé", unavailable: "Le téléviseur ne répond pas",
     wake: "Afficher l'art", not_found: "Cette entité n'est pas un téléviseur FrameDeck.", choose: "Choisissez un téléviseur FrameDeck dans les réglages de la carte.",
-    empty: "Aucune image à vous sur ce téléviseur. Envoyez-en une depuis l'onglet Envoyer, ou choisissez une œuvre dans Musées.",
+    empty: "Aucune image à vous sur ce téléviseur. Envoyez-en une depuis l'onglet Envoyer, ou choisissez une œuvre dans la Galerie.",
     untitled: "Sans titre", art_store: "Image de l'Art Store", from_ha: "Envoyée par Home Assistant",
     show: "Afficher", remove: "Supprimer", sure: "Supprimer pour de bon ?", cancel: "Annuler", matte: "Passe-partout",
-    search: "Monet, tournesols, hiver…", go: "Chercher", daily: "Œuvre du jour", more: "Plus",
+    search: "Monet, tournesols, hiver…", go: "Chercher", daily: "L’œuvre du jour", more: "Plus", all: "Toutes", send_it: "Envoyer au téléviseur", close: "Fermer", count: "{n} chefs-d’œuvre du domaine public en 4K, gratuits.",
     paintings: "Peintures", everything: "Tout", nothing: "Rien trouvé.", sending: "Envoi…",
     source: "Fichier, dossier, adresse web ou caméra", source_hint: "/media/photos · https://… · camera.entree",
     fit: "Mise en page", frame: "Cadre de saison", effect: "Effet", caption: "Cartel", title: "Titre",
@@ -137,7 +137,20 @@ select:disabled, input:disabled { opacity: .5; }
 .tile.museum-tile .cap b { -webkit-line-clamp: 2; }
 .tile .dots { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
   background: rgba(0,0,0,.45); color: #fff; line-height: 26px; font-size: 16px; text-align: center; }
-.museum .tile { aspect-ratio: 1; }
+.museum .tile { aspect-ratio: 16 / 9; }
+.museum .tile.portrait img { object-fit: contain; background: #111; }
+.day { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 12px; padding: 8px;
+  border-radius: 10px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); cursor: pointer; border: 0; text-align: left; color: inherit; font: inherit; width: 100%; }
+.day img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; }
+.day.portrait img { object-fit: contain; background: #111; }
+.day small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--secondary-text-color); }
+.day b { display: block; font-size: 15px; margin: 2px 0; }
+.day span { font-size: 12px; color: var(--secondary-text-color); }
+.work .wk { width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; }
+.work p { font-size: 13px; line-height: 1.45; margin: 6px 0 0; color: var(--primary-text-color); flex-basis: 100%; }
+.chips.cols { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.chips.cols .chip { flex: none; }
+.tone .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); }
 .sheet { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .sheet .what { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
@@ -172,8 +185,8 @@ select:disabled, input:disabled { opacity: .5; }
 @container card (max-width: 380px) { .settings, .form { grid-template-columns: 1fr; } .stage { padding: 18px 16px 10px; } }
 `;
 
+const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const MUSEUM_NAMES = { met: "The Met", cleveland: "Cleveland Museum of Art", rijks: "Rijksmuseum" };
 
 class FrameDeckCard extends HTMLElement {
   constructor() {
@@ -183,8 +196,7 @@ class FrameDeckCard extends HTMLElement {
     this._gallery = null;
     this._selected = null;
     this._confirm = false;
-    this._museum = { query: "", kind: "paintings", sources: null, items: [], page: 0, more: false, searched: false, errors: {} };
-    this._museumNames = MUSEUM_NAMES;
+    this._museum = { query: "", collection: null, items: [], page: 0, more: false, searched: false, error: "", day: null, collections: [], count: 0, open: null, busy: false };
     this._pending = 0;
     this._signature = "";
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
@@ -193,19 +205,21 @@ class FrameDeckCard extends HTMLElement {
     this.shadowRoot.addEventListener("change", (e) => this._onChange(e));
     this.shadowRoot.addEventListener("input", (e) => {
       if (e.target.dataset?.do === "brightness") this.$(".bv").textContent = e.target.value;
+      if (e.target.dataset?.do === "tone") this.$(".tv-tone").textContent = signed(-Number(e.target.value));
     });
-    // "error" does not bubble: listen on the way down. A museum picture that cannot be loaded cannot be sent either.
+    // "error" does not bubble: listen on the way down. A gallery tile whose thumbnail cannot be loaded is left out.
     this.shadowRoot.addEventListener("error", (e) => {
       const img = e.target;
       if (img.tagName !== "IMG") return;
       const tile = img.closest(".museum-tile");
       if (tile) {
-        this._museum.items = this._museum.items.filter((x) => x.key !== tile.dataset.artwork);
+        this._museum.items = this._museum.items.filter((x) => x.key !== tile.dataset.work);
         tile.remove();
       } else img.hidden = true;
     }, true);
     this.shadowRoot.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target.matches?.("[data-field=query]")) this._search(0);
+      if (e.key === "Escape" && this._museum.open) { this._museum.open = null; this._paintMuseums(); }
     });
   }
 
@@ -219,9 +233,9 @@ class FrameDeckCard extends HTMLElement {
     const fr = (document.documentElement.lang || "").startsWith("fr");
     const labels = fr
       ? { entity: "Téléviseur", title: "Titre", columns: "Colonnes de la galerie", max_height: "Hauteur maximale de la galerie (px)",
-          show_settings: "Luminosité et diaporama", show_museums: "Onglet Musées", show_send: "Onglet Envoyer" }
+          show_settings: "Luminosité, ton et diaporama", show_museums: "Onglet Galerie", show_send: "Onglet Envoyer" }
       : { entity: "TV", title: "Title", columns: "Gallery columns", max_height: "Gallery maximum height (px)",
-          show_settings: "Brightness and slideshow", show_museums: "Museums tab", show_send: "Send tab" };
+          show_settings: "Brightness, tone and slideshow", show_museums: "Gallery tab", show_send: "Send tab" };
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { filter: { integration: "framedeck", domain: "media_player" } } } },
@@ -356,6 +370,8 @@ class FrameDeckCard extends HTMLElement {
           </div>
           <div class="settings" ${c.show_settings ? "" : "hidden"}>
             <label>${esc(t.brightness)}<span class="row"><input type="range" min="1" max="10" step="1" data-do="brightness"><b class="bv"></b></span></label>
+            <label class="tone" hidden>${esc(t.tone)}<span class="row"><input type="range" min="-5" max="5" step="1" data-do="tone"><b class="tv-tone"></b></span>
+              <span class="ends"><span>${esc(t.warm)}</span><span>${esc(t.cool)}</span></span></label>
             <div class="field"><label for="rot">${esc(t.slideshow)}</label><span class="row"><select id="rot" data-do="rotation"></select>
               <label class="toggle"><input type="checkbox" data-do="shuffle"><i></i><span>${esc(t.shuffle)}</span></label></span></div>
           </div>
@@ -386,6 +402,7 @@ class FrameDeckCard extends HTMLElement {
     this.shadowRoot.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== tab; });
     // a list measured while its tab was hidden has no height: measure it now that it shows
     this.shadowRoot.querySelectorAll("[data-panel]:not([hidden]) .grid").forEach((g) => this._fade(g));
+    if (tab === "museums" && !this._museum.searched && !this._museum.busy && this._hass) this._search(0);
   }
 
   // ------------------------------------------------------------------ painting
@@ -439,6 +456,13 @@ class FrameDeckCard extends HTMLElement {
     slider.disabled = !known;
     if (known && this.shadowRoot.activeElement !== slider) { slider.value = b.state; this.$(".bv").textContent = b.state; }
     if (!known) this.$(".bv").textContent = "–";
+
+    // colour tone: warm on the left like the FrameDeck apps; the TV's own scale is the other way round
+    const tn = this._state("tone");
+    const toneKnown = !!tn && tn.state !== "" && !Number.isNaN(Number(tn.state));
+    this.$(".tone").hidden = !toneKnown;
+    const ts = this.$("[data-do=tone]");
+    if (toneKnown && this.shadowRoot.activeElement !== ts) { ts.value = String(-Number(tn.state)); this.$(".tv-tone").textContent = signed(-Number(ts.value)); }
 
     const rot = this.$("[data-do=rotation]");
     if (g && rot.dataset.filled !== "1") {
@@ -509,25 +533,37 @@ class FrameDeckCard extends HTMLElement {
     const m = this._museum;
     const panel = this.$("[data-panel=museums]");
     if (!panel) return;
-    const names = this._museumNames;
-    const on = (id) => !m.sources || m.sources.includes(id);
-    const chips = Object.entries(names).map(([id, n]) => `<button class="chip${on(id) ? " on" : ""}" data-museum="${id}">${esc(n)}</button>`).join("");
-    const kinds = ["paintings", "all"].map((k) => `<button class="chip${m.kind === k ? " on" : ""}" data-kind="${k}">${esc(k === "all" ? t.everything : t.paintings)}</button>`).join("");
+    const lang = this._t === TEXT.fr ? "fr" : "en";
+    const chips = [`<button class="chip${m.collection ? "" : " on"}" data-col="">${esc(t.all)}</button>`]
+      .concat(m.collections.map((c) => `<button class="chip${m.collection === c.id ? " on" : ""}" data-col="${esc(c.id)}">${esc(c.name)}</button>`)).join("");
+    const by = (x) => [x.artist, x.year].filter(Boolean).join(" · ");
     const tiles = m.items.map((x) => `
-      <button class="tile museum-tile" data-artwork="${esc(x.key)}" title="${esc([x.title, x.artist, x.date, x.museum].filter(Boolean).join(" · "))}">
-        ${x.thumb_url ? `<img loading="lazy" referrerpolicy="no-referrer" alt="${esc(x.title)}" src="${esc(x.thumb_url)}">` : ""}
+      <button class="tile museum-tile${x.orientation === "portrait" ? " portrait" : ""}" data-work="${esc(x.key)}" title="${esc([x.title, by(x)].filter(Boolean).join(" · "))}">
+        <img loading="lazy" referrerpolicy="no-referrer" alt="${esc(x.title)}" src="${esc(x.thumb_url)}">
         <span class="cap"><b>${esc(x.title || x.artist || x.key)}</b></span>
       </button>`).join("");
-    const errors = Object.entries(m.errors || {}).map(([id, why]) => `${names[id] || id}: ${why}`).join(" · ");
+    const d = m.day;
+    const day = d ? `<button class="day${d.orientation === "portrait" ? " portrait" : ""}" data-work="${esc(d.key)}">
+        <img alt="${esc(d.title)}" referrerpolicy="no-referrer" src="${esc(d.thumb_url)}">
+        <div><small>${esc(t.daily)}</small><b>${esc(d.title)}</b><span>${esc(by(d))}</span></div></button>` : "";
+    const all = [...m.items, ...(d ? [d] : [])];
+    const o = m.open ? all.find((x) => x.key === m.open) : null;
+    const sheet = o ? `<div class="sheet work">
+        <img class="wk" alt="" referrerpolicy="no-referrer" src="${esc(o.thumb_url)}">
+        <div class="what"><b>${esc(o.title)}</b><small>${esc([by(o), `${o.width} × ${o.height}`].filter(Boolean).join(" · "))}</small></div>
+        <button class="btn main" data-do="send_work">${esc(t.send_it)}</button>
+        <button class="btn" data-do="close_work">${esc(t.close)}</button>
+        ${o.description ? `<p>${esc(o.description)}</p>` : ""}</div>` : "";
     panel.innerHTML = `
+      ${m.count ? `<div class="note" style="padding-top:0">${esc(t.count.replace("{n}", m.count.toLocaleString(lang)))}</div>` : ""}
       <div class="searchrow">
         <input type="search" data-field="query" placeholder="${esc(t.search)}" value="${esc(m.query)}">
         <button class="btn main" data-do="search">${esc(t.go)}</button>
-        <button class="btn" data-do="daily">${esc(t.daily)}</button>
       </div>
-      <div class="chips">${chips}${kinds}</div>
-      ${tiles ? `<div class="grid">${tiles}</div>` : (m.searched ? `<div class="note">${esc(t.nothing)}</div>` : "")}
-      ${errors ? `<div class="note">${esc(errors)}</div>` : ""}
+      <div class="chips cols">${chips}</div>
+      ${day}${sheet}
+      ${tiles ? `<div class="grid">${tiles}</div>` : (m.searched && !m.busy && !m.error ? `<div class="note">${esc(t.nothing)}</div>` : "")}
+      ${m.error ? `<div class="note">${esc(m.error)}</div>` : ""}
       ${m.more ? `<div class="searchrow" style="margin:10px 0 0"><button class="btn" data-do="more">${esc(t.more)}</button></div>` : ""}`;
     this._fade(panel.querySelector(".grid"));
   }
@@ -578,16 +614,8 @@ class FrameDeckCard extends HTMLElement {
       return this._paintGallery();
     }
     if ((el = hit("show"))) return this._run(() => this._action("show_artwork", { content_id: el.dataset.show }, false));
-    if ((el = hit("artwork"))) return this._sendMuseum({ artwork: el.dataset.artwork });
-    if ((el = hit("museum"))) {
-      const all = Object.keys(this._museumNames);
-      const now = new Set(this._museum.sources || all);
-      if (now.has(el.dataset.museum)) now.delete(el.dataset.museum); else now.add(el.dataset.museum);
-      this._museum.sources = now.size === 0 || now.size === all.length ? null : [...now];
-      this._keepQuery();
-      return this._paintMuseums();
-    }
-    if ((el = hit("kind"))) { this._museum.kind = el.dataset.kind; this._keepQuery(); return this._paintMuseums(); }
+    if ((el = hit("work"))) { this._keepQuery(); this._museum.open = el.dataset.work; return this._paintMuseums(); }
+    if ((el = hit("col"))) { this._keepQuery(); this._museum.collection = el.dataset.col || null; this._museum.open = null; return this._search(0); }
     if ((el = hit("do")) && el.tagName !== "INPUT" && el.tagName !== "SELECT") return this._do(el.dataset.do);
     return undefined;
   }
@@ -606,6 +634,9 @@ class FrameDeckCard extends HTMLElement {
     }
     if (name === "brightness") {
       return this._run(() => this._call("number", "set_value", { entity_id: id("brightness"), value: Number(el.value) }));
+    }
+    if (name === "tone") {
+      return this._run(() => this._call("number", "set_value", { entity_id: id("tone"), value: -Number(el.value) }));
     }
     if (name === "rotation") {
       return this._run(async () => { await this._action("set_rotation", { minutes: Number(el.value) }, false); await this._load(); });
@@ -649,39 +680,46 @@ class FrameDeckCard extends HTMLElement {
       });
       case "search": return this._search(0);
       case "more": return this._search(this._museum.page + 1);
-      case "daily": return this._sendMuseum({ pick: "daily", query: this.$("[data-field=query]").value.trim() });
+      case "send_work": return this._sendMuseum({ artwork: this._museum.open });
+      case "close_work": this._museum.open = null; return this._paintMuseums();
       case "check": return this._check();
       case "send": return this._send();
       default: return undefined;
     }
   }
 
-  // ------------------------------------------------------------------ museums
+  // ------------------------------------------------------------------ the FrameDeck gallery
   _search(page) {
     const m = this._museum;
     this._keepQuery();
+    m.busy = true;
     return this._run(async () => {
-      const msg = { type: "framedeck/museums/search", query: m.query.trim(), kind: m.kind, page };
-      if (m.sources) msg.museums = m.sources;
-      const res = await this._hass.callWS(msg);
-      this._museumNames = res.museums || this._museumNames;
-      m.items = page ? m.items.concat(res.items) : res.items;
-      m.page = page;
-      m.errors = res.errors;
-      m.more = Object.values(res.more || {}).some(Boolean);
-      m.searched = true;
-      this._paintMuseums();
+      try {
+        const msg = { type: "framedeck/artgallery/browse", query: m.query.trim(), page, lang: this._t === TEXT.fr ? "fr" : "en",
+          portrait: this._gallery?.orientation === "portrait" };
+        if (m.collection) msg.collection = m.collection;
+        const res = await this._hass.callWS(msg);
+        m.items = page ? m.items.concat(res.items) : res.items;
+        m.page = page; m.more = res.more; m.count = res.count; m.collections = res.collections || m.collections;
+        if (!page) m.day = res.day;
+        m.error = "";
+      } catch (err) {
+        m.error = err?.message || String(err);
+      } finally {
+        m.busy = false; m.searched = true;
+        this._paintMuseums();
+      }
     });
   }
 
   _sendMuseum(data) {
     const t = this._t;
-    const m = this._museum;
     this._toast(t.sending);
     return this._run(async () => {
-      const extra = data.artwork ? {} : { kind: m.kind, ...(m.sources ? { museums: m.sources } : {}) };
-      const res = await this._action("send_museum_artwork", { ...data, ...extra });
+      const res = await this._action("send_gallery_artwork", data);
       const r = res?.results?.[0];
+      this._museum.open = null;
+      this._paintMuseums();
       if (r) this._toast(`${r.reused ? t.reused : t.sent}${r.artwork?.title ? ` · ${r.artwork.title}` : ""}`);
       await this._load();
     });
@@ -738,7 +776,7 @@ if (!customElements.get("framedeck-card")) {
   window.customCards.push({
     type: "framedeck-card",
     name: "FrameDeck",
-    description: "A Samsung The Frame TV: what is on screen, its gallery, museums, and sending pictures.",
+    description: "A Samsung The Frame TV: what is on screen, its pictures, the FrameDeck gallery, and sending pictures.",
     preview: true,
     documentationURL: "https://github.com/deedeetype/ha-framedeck#dashboard-card",
   });

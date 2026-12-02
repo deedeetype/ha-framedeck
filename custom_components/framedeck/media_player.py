@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import sources
-from .art import museums as museums_mod
+from .art import gallery as gallery_mod
 from .art.pipeline import Recipe
 from .const import (
     ATTR_CONTENT_ID,
@@ -25,22 +25,22 @@ from .const import (
     DEFAULT_MATTE,
     OPT_DEFAULT_FIT,
     OPT_DEFAULT_MATTE,
-    OPT_MUSEUM_KIND,
-    OPT_MUSEUMS,
+    OPT_ORIENTATION,
 )
 from .coordinator import FrameCoordinator, FrameDeckConfigEntry, problem
 from .entity import FrameEntity
-from .services import get_museums
+from .services import gallery_lang, get_gallery
 
 PARALLEL_UPDATES = 0
 
 ROOT = "root"
 MINE = "library"
 FAVORITES = "favorites"
-MUSEUMS = "museums"
-ART = "art:"            # a picture stored on the TV: art:<content id>
-MUSEUM = "museum:"      # a museum work: museum:<source>:<id>
-MUSEUM_DIR = "museums:"  # one museum's collection: museums:<source>
+GALLERY = "artgallery"
+ART = "art:"              # a picture stored on the TV: art:<content id>
+WORK = "gallery:"         # a work of the FrameDeck gallery: gallery:<id>
+COLLECTION = "collection:"  # one collection of the gallery: collection:<id>
+ALL_WORKS = "collection:*"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FrameDeckConfigEntry,
@@ -137,7 +137,7 @@ class FrameMediaPlayer(FrameEntity, MediaPlayerEntity):
         return Recipe(fit=o.get(OPT_DEFAULT_FIT, DEFAULT_FIT), matte=o.get(OPT_DEFAULT_MATTE, DEFAULT_MATTE), **more)
 
     async def async_play_media(self, media_type: MediaType | str, media_id: str, **kwargs: Any) -> None:
-        """A picture stored on the TV, a museum work, or anything a picture can come from."""
+        """A picture stored on the TV, a work of the gallery, or anything a picture can come from."""
         c = self.coordinator
         if media_id.startswith(ART):
             await c.async_show(media_id[len(ART):])
@@ -145,13 +145,13 @@ class FrameMediaPlayer(FrameEntity, MediaPlayerEntity):
         if media_id.startswith("MY_F") or (c.data and c.data.get(media_id)):
             await c.async_show(media_id)
             return
-        if media_id.startswith(MUSEUM):
-            museums = get_museums(self.hass)
+        if media_id.startswith(WORK) or media_id.startswith("museum:"):
+            gallery = get_gallery(self.hass)
             try:
-                art = await museums.get(media_id[len(MUSEUM):])
-                data = await museums.download(art)
-            except museums_mod.MuseumError as err:
-                raise problem("museum_failed", detail=str(err)) from err
+                art = await gallery.get(media_id.removeprefix("museum:"))
+                data = await gallery.download(art)
+            except gallery_mod.GalleryError as err:
+                raise problem("gallery_failed", detail=str(err)) from err
             await c.async_send(data, self._recipe(title=art.title or art.label, subtitle=art.credit), source=art.key)
             return
         picture = (await sources.async_read(self.hass, media_id, entity_id=self.entity_id))[0]
@@ -168,11 +168,10 @@ class FrameMediaPlayer(FrameEntity, MediaPlayerEntity):
                            media_content_type=MediaType.IMAGE, title=title, can_play=True, can_expand=False,
                            thumbnail=self.get_browse_image_url(MediaType.IMAGE, f"{ART}{content_id}"))
 
-    @staticmethod
-    def _museum_item(art: museums_mod.Artwork) -> BrowseMedia:
-        return BrowseMedia(media_class=MediaClass.IMAGE, media_content_id=f"{MUSEUM}{art.key}",
+    def _work_item(self, art: gallery_mod.Work, base: str) -> BrowseMedia:
+        return BrowseMedia(media_class=MediaClass.IMAGE, media_content_id=art.key,
                            media_content_type=MediaType.IMAGE, title=art.label, can_play=True, can_expand=False,
-                           thumbnail=art.thumb_url or None)
+                           thumbnail=gallery_mod.join(base, art.thumb))
 
     @staticmethod
     def _folder(content_id: str, title: str, children: list[BrowseMedia] | None = None, *,
@@ -181,9 +180,18 @@ class FrameMediaPlayer(FrameEntity, MediaPlayerEntity):
                            media_content_type=MediaType.IMAGE, title=title, can_play=False, can_expand=True,
                            children=children, children_media_class=MediaClass.IMAGE, can_search=can_search)
 
-    def _museum_scope(self) -> tuple[list[str], str]:
-        o = self.coordinator.entry.options
-        return o.get(OPT_MUSEUMS) or list(museums_mod.SOURCES), o.get(OPT_MUSEUM_KIND) or "paintings"
+    def _portrait(self) -> bool:
+        return self.coordinator.entry.options.get(OPT_ORIENTATION) == "portrait"
+
+    async def _catalog(self) -> gallery_mod.Catalog:
+        try:
+            return await get_gallery(self.hass).catalog()
+        except gallery_mod.GalleryError as err:
+            raise problem("gallery_failed", detail=str(err)) from err
+
+    def _ordered(self, works: list[gallery_mod.Work]) -> list[gallery_mod.Work]:
+        """A TV hung vertically sees the vertical works first."""
+        return sorted(works, key=lambda w: 0 if w.orientation == "portrait" else 1) if self._portrait() else works
 
     async def async_browse_media(self, media_content_type: MediaType | str | None = None,
                                  media_content_id: str | None = None) -> BrowseMedia:
@@ -195,37 +203,45 @@ class FrameMediaPlayer(FrameEntity, MediaPlayerEntity):
             await c.async_warm_thumbnails(ids)
             title = "On this TV" if where == MINE else "Favorites"
             return self._folder(where, title, [self._art_item(i) for i in ids])
-        if where == MUSEUMS:
-            srcs, _ = self._museum_scope()
-            return self._folder(MUSEUMS, "Museums", [
-                self._folder(f"{MUSEUM_DIR}{s}", museums_mod.SOURCES[s]) for s in srcs], can_search=True)
-        if where.startswith(MUSEUM_DIR):
-            source = where[len(MUSEUM_DIR):]
-            if source not in museums_mod.SOURCES:
+        if where == GALLERY:
+            cat = await self._catalog()
+            lang = gallery_lang(self.hass)
+            day = gallery_mod.picture_of_the_day(cat.works, portrait=self._portrait())
+            kids = [self._folder(ALL_WORKS, f"All works ({len(cat.works)})", can_search=True)]
+            if day:
+                item = self._work_item(day, cat.base_url)
+                item.title = f"Picture of the day: {day.label}" if lang == "en" else f"L'œuvre du jour : {day.label}"
+                kids.insert(0, item)
+            kids += [self._folder(f"{COLLECTION}{col.id}", f"{col.title(lang)} ({col.count})", can_search=True)
+                     for col in gallery_mod.featured(cat.collections, 1)]
+            return self._folder(GALLERY, "FrameDeck Gallery", kids, can_search=True)
+        if where.startswith(COLLECTION):
+            cat = await self._catalog()
+            cid = where[len(COLLECTION):]
+            col = cat.collection(cid)
+            if cid != "*" and col is None:
                 raise problem("bad_source", source=where)
-            _, kind = self._museum_scope()
-            res = await get_museums(self.hass).search("", sources=[source], kind=kind)
-            if not res.items and res.errors:
-                raise problem("museum_failed", detail=res.errors.get(source, ""))
-            return self._folder(where, museums_mod.SOURCES[source], [self._museum_item(a) for a in res.items],
+            works = cat.works if cid == "*" else gallery_mod.in_collection(cat.works, cid)
+            title = "All works" if col is None else col.title(gallery_lang(self.hass))
+            return self._folder(where, title, [self._work_item(w, cat.base_url) for w in self._ordered(works)],
                                 can_search=True)
         favorites = sum(1 for a in data.library if a.favorite) if data else 0
         children = [self._folder(MINE, f"On this TV ({len(data.library) if data else 0})")]
         if favorites:
             children.append(self._folder(FAVORITES, f"Favorites ({favorites})"))
-        children.append(self._folder(MUSEUMS, "Museums", can_search=True))
+        children.append(self._folder(GALLERY, "FrameDeck Gallery", can_search=True))
         return self._folder(ROOT, c.entry.title, children, can_search=True)
 
     async def async_search_media(self, query: SearchMediaQuery) -> SearchMedia:
-        """Searching the media browser searches the museums."""
-        srcs, kind = self._museum_scope()
+        """Searching the media browser searches the gallery (inside a collection: that collection only)."""
         where = query.media_content_id or ""
-        if where.startswith(MUSEUM_DIR) and where[len(MUSEUM_DIR):] in museums_mod.SOURCES:
-            srcs = [where[len(MUSEUM_DIR):]]
-        res = await get_museums(self.hass).search(query.search_query, sources=srcs, kind=kind)
-        if not res.items and res.errors:
-            raise problem("museum_failed", detail="; ".join(res.errors.values()))
-        return SearchMedia(result=[self._museum_item(a) for a in res.items])
+        cid = where[len(COLLECTION):] if where.startswith(COLLECTION) and where != ALL_WORKS else None
+        cat = await self._catalog()
+        try:
+            found = await get_gallery(self.hass).find(query.search_query, cid)
+        except gallery_mod.GalleryError as err:
+            raise problem("gallery_failed", detail=str(err)) from err
+        return SearchMedia(result=[self._work_item(w, cat.base_url) for w in found[:200]])
 
     async def async_get_browse_image(self, media_content_type: MediaType | str, media_content_id: str,
                                      media_image_id: str | None = None) -> tuple[bytes | None, str | None]:

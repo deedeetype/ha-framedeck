@@ -17,7 +17,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from PIL import Image
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.framedeck.art import museums as museums_mod
+from custom_components.framedeck.art import gallery as gallery_mod
 from custom_components.framedeck.const import CONF_MAC, CONF_TOKEN, CONF_USE_TLS, DOMAIN
 from custom_components.framedeck.frame import tv as tv_mod
 
@@ -423,76 +423,133 @@ async def test_one_picture_over_two_tvs(hass: HomeAssistant, fake, photos):
         other.close()
 
 
-# ------------------------------------------------------------------------------------------- museums
-class FakeMuseums:
+# ------------------------------------------------------------------------------------------- gallery
+def _work(ident: str, title: str, artist: str, orientation: str = "landscape", cols=("impressionists",)) -> dict:
+    size = [2160, 3840] if orientation == "portrait" else [3840, 2160]
+    return {"id": ident, "title": title, "artist": artist, "year": "1872", "description": {"en": f"{title} by {artist}.",
+            "fr": f"{title}, par {artist}."}, "collections": list(cols), "file": f"art/{ident}.jpg",
+            "thumb": f"thumbs/{ident}.webp", "orientation": orientation, "size": size}
+
+
+class FakeGallery(gallery_mod.Gallery):
+    """The real Gallery class, its HTTP replaced by a small catalogue and generated pictures."""
+
     def __init__(self) -> None:
-        self.art = museums_mod.Artwork("cleveland", "135382", title="The Red Kerchief", artist="Claude Monet",
-                                       date="c. 1868", image_urls=["https://cdn/x.jpg"], thumb_url="https://cdn/t.jpg",
-                                       width=2732, height=3400)
-        self.picked: list[dict] = []
-        self.downloads = 0
+        super().__init__(None)  # type: ignore[arg-type]
+        self.root = {"base_url": gallery_mod.DEFAULT_BASE, "collections": [
+            {"id": "impressionists", "name": {"en": "Impressionists", "fr": "Impressionnistes"}, "count": 2},
+            {"id": "sea", "name": {"en": "The sea", "fr": "La mer"}, "count": 1}], "works": [
+            _work("claude-monet-impression-sunrise", "Impression, Sunrise", "Claude Monet", cols=("impressionists", "sea")),
+            _work("berthe-morisot-the-cradle", "The Cradle", "Berthe Morisot"),
+            _work("gustav-klimt-the-kiss", "The Kiss", "Gustav Klimt", "portrait", ())]}
         self.fail = False
+        self.downloads = 0
 
-    async def pick(self, query="", **kw):
-        self.picked.append({"query": query, **kw})
-        return None if query == "nothing" else self.art
-
-    async def get(self, key):
-        if key != self.art.key:
-            raise museums_mod.MuseumError(f"{key} was not found, or is not in the public domain.")
-        return self.art
-
-    async def download(self, art):
-        self.downloads += 1
+    async def _get(self, url: str, timeout: float) -> bytes:
         if self.fail:
-            raise museums_mod.MuseumError("HTTP 503 from https://cdn/x.jpg")
-        return picture((2732, 3400), (150, 40, 40))
-
-    async def search(self, query="", **kw):
-        return museums_mod.SearchResult(items=[self.art], errors={"met": "HTTP 403"}, more={"cleveland": False})
+            raise gallery_mod.GalleryError("HTTP 503 from downloads.apps.labwyze.com")
+        if url.endswith("catalog.json"):
+            import json as _json
+            return _json.dumps(self.root).encode()
+        self.downloads += 1
+        portrait = "klimt" in url
+        return picture((2160, 3840) if portrait else (3840, 2160), (150, 40, 40))
 
 
 @pytest.fixture
-async def museum(hass: HomeAssistant, fake) -> FakeMuseums:
+async def gallery(hass: HomeAssistant, fake) -> FakeGallery:
     await setup(hass, fake)
-    m = FakeMuseums()
-    hass.data[DOMAIN]["museums"] = m
-    return m
+    gal = FakeGallery()
+    hass.data[DOMAIN]["gallery"] = gal
+    return gal
 
 
-async def test_museum_artwork_is_sent_with_its_label(hass: HomeAssistant, fake, museum):
-    res = await call(hass, "send_museum_artwork", {"entity_id": PLAYER, "query": "monet", "caption": True})
+async def test_gallery_artwork_is_sent_with_its_label(hass: HomeAssistant, fake, gallery):
+    res = await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "query": "monet", "caption": True})
     r = res["results"][0]
-    assert r["shown"] is True and r["artwork"]["key"] == "cleveland:135382" and "caption" in r["notes"]
-    assert museum.picked[0]["query"] == "monet" and museum.picked[0]["orientation"] == "landscape"
+    assert r["shown"] is True and r["artwork"]["key"] == "gallery:claude-monet-impression-sunrise" and "caption" in r["notes"]
+    assert r["artwork"]["thumb_url"] == gallery_mod.DEFAULT_BASE + "thumbs/claude-monet-impression-sunrise.webp"
+    upload = fake.uploads_received[-1]
+    assert Image.open(io.BytesIO(upload["data"])).size == (3840, 2160)
     await hass.async_block_till_done()
     state = hass.states.get(PLAYER)
-    assert state.attributes["media_title"] == "The Red Kerchief"
-    assert state.attributes["media_artist"] == "Claude Monet · c. 1868 · Cleveland Museum of Art"
+    assert state.attributes["media_title"] == "Impression, Sunrise"
+    assert state.attributes["media_artist"] == "Claude Monet · 1872"
+    # one exact work, by its key; and a collection
+    r = (await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "artwork": "gallery:berthe-morisot-the-cradle"}))["results"][0]
+    assert r["artwork"]["title"] == "The Cradle"
+    r = (await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "collection": "sea"}))["results"][0]
+    assert r["artwork"]["id"] == "claude-monet-impression-sunrise"
 
 
-async def test_artwork_of_the_day_replaces_yesterdays(hass: HomeAssistant, fake, museum):
-    first = (await call(hass, "send_museum_artwork", {"entity_id": PLAYER, "pick": "daily"}))["results"][0]
-    seed = museum.picked[0]["seed"]
-    again = (await call(hass, "send_museum_artwork", {"entity_id": PLAYER, "pick": "daily"}))["results"][0]
-    assert museum.picked[1]["seed"] == seed                                   # the same day asks for the same work
+async def test_picture_of_the_day_is_the_apps_and_replaces_yesterdays(hass: HomeAssistant, fake, gallery):
+    first = (await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "pick": "daily"}))["results"][0]
+    cat = await gallery.catalog()
+    assert first["artwork"]["id"] == gallery_mod.picture_of_the_day(cat.works).id   # the same as in the FrameDeck apps
+    again = (await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "pick": "daily"}))["results"][0]
     assert again["reused"] is True and again["content_id"] == first["content_id"]
     assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.meta["slots"] == {
         "artwork_of_the_day": first["content_id"]}
 
 
-async def test_museum_failures_are_explained(hass: HomeAssistant, fake, museum):
-    for data, key in (({"query": "nothing"}, "museum_nothing"), ({"artwork": "met:1"}, "museum_failed")):
+async def test_gallery_failures_are_explained(hass: HomeAssistant, fake, gallery):
+    for data, key in (({"query": "nothing"}, "gallery_nothing"), ({"artwork": "gallery:nope"}, "gallery_failed")):
         with pytest.raises(ServiceValidationError) as err:
-            await call(hass, "send_museum_artwork", {"entity_id": PLAYER, **data})
+            await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, **data})
         assert err.value.translation_key == key
-    museum.fail = True
+    res = await call(hass, "search_gallery", {"query": "monet"})
+    assert [i["key"] for i in res["items"]] == ["gallery:claude-monet-impression-sunrise"] and res["total"] == 1
+    assert res["collections"][0] == {"id": "impressionists", "name": "Impressionists", "count": 2}
+    gallery._catalog = None
+    gallery.fail = True
+    with pytest.raises(ServiceValidationError) as err:
+        await call(hass, "send_gallery_artwork", {"entity_id": PLAYER, "query": "monet"})
+    assert "503" in err.value.translation_placeholders["detail"] and fake.uploads_received == []
+
+
+async def test_the_01_museum_actions_still_run_on_the_gallery(hass: HomeAssistant, fake, gallery, monkeypatch):
+    from custom_components.framedeck import services as services_mod
+    warned: list[str] = []
+    monkeypatch.setattr(services_mod._LOGGER, "warning", lambda msg, *a: warned.append(msg % a))
+    res = await call(hass, "send_museum_artwork", {"entity_id": PLAYER, "query": "klimt", "museums": ["met"], "kind": "all"})
+    assert res["results"][0]["artwork"]["id"] == "gustav-klimt-the-kiss"
+    assert len(warned) == 1 and "framedeck.send_museum_artwork is now framedeck.send_gallery_artwork" in warned[0]
+    res = await call(hass, "search_museums", {"query": "cradle"})
+    assert res["items"][0]["title"] == "The Cradle"
     with pytest.raises(ServiceValidationError) as err:
         await call(hass, "send_museum_artwork", {"entity_id": PLAYER, "artwork": "cleveland:135382"})
-    assert "503" in err.value.translation_placeholders["detail"] and fake.uploads_received == []
-    res = await call(hass, "search_museums", {"query": "monet"})
-    assert res["items"][0]["key"] == "cleveland:135382" and "image_urls" not in res["items"][0]
-    assert res["errors"] == {"met": "HTTP 403"}
+    assert "museum work" in err.value.translation_placeholders["detail"]
+
+
+async def test_card_browses_the_gallery(hass: HomeAssistant, fake, gallery, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "framedeck/artgallery/browse"})
+    res = (await client.receive_json())["result"]
+    assert res["count"] == 3 and res["total"] == 3 and res["day"]["key"].startswith("gallery:") and not res["more"]
+    assert [c["id"] for c in res["collections"]] == ["impressionists", "sea"]
+    await client.send_json_auto_id({"type": "framedeck/artgallery/browse", "portrait": True, "collection": None})
+    res = (await client.receive_json())["result"]
+    assert res["items"][0]["orientation"] == "portrait" and res["day"]["orientation"] == "portrait"
+    await client.send_json_auto_id({"type": "framedeck/artgallery/browse", "collection": "sea", "query": "", "lang": "fr"})
+    res = (await client.receive_json())["result"]
+    assert [i["id"] for i in res["items"]] == ["claude-monet-impression-sunrise"] and res["day"] is None
+    assert res["items"][0]["description"] == "Impression, Sunrise, par Claude Monet." and res["collections"][1]["name"] == "La mer"
+    gallery._catalog, gallery.fail = None, True
+    await client.send_json_auto_id({"type": "framedeck/artgallery/browse"})
+    err = await client.receive_json()
+    assert err["success"] is False and err["error"]["code"] == "gallery_failed"
+
+
+async def test_colour_tone(hass: HomeAssistant, fake):
+    await setup(hass, fake)
+    uid = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.unique_id
+    tone = er.async_get(hass).async_get_entity_id("number", DOMAIN, f"{uid}_color_temperature")
+    assert tone and hass.states.get(tone).state == "0"
+    await hass.services.async_call("number", "set_value", {"entity_id": tone, "value": -3}, blocking=True)
+    assert fake.color_temperature == -3 and hass.states.get(tone).state == "-3"
+    await hass.services.async_call("number", "set_value", {"entity_id": tone, "value": 9}, blocking=False)
+    await hass.async_block_till_done()
+    assert fake.color_temperature == -3      # out of range: refused by Home Assistant, never sent
 
 
 # ------------------------------------------------------------------------------------------- library
@@ -521,11 +578,21 @@ async def test_show_delete_favorite_matte_and_list(hass: HomeAssistant, fake, ph
         await call(hass, "delete_artworks", {"entity_id": PLAYER})
 
 
-async def test_media_browser_shows_the_gallery_and_plays_from_it(hass: HomeAssistant, fake, museum, hass_ws_client):
+async def test_media_browser_shows_the_gallery_and_plays_from_it(hass: HomeAssistant, fake, gallery, hass_ws_client):
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "media_player/browse_media", "entity_id": PLAYER})
     root = (await client.receive_json())["result"]
-    assert [c["title"] for c in root["children"]] == ["On this TV (6)", "Museums"]
+    assert [c["title"] for c in root["children"]] == ["On this TV (6)", "FrameDeck Gallery"]
+    await client.send_json_auto_id({"type": "media_player/browse_media", "entity_id": PLAYER,
+                                    "media_content_type": "image", "media_content_id": "artgallery"})
+    gal = (await client.receive_json())["result"]
+    titles = [c["title"] for c in gal["children"]]
+    assert titles[0].startswith("Picture of the day: ") and titles[1:] == ["All works (3)", "Impressionists (2)", "The sea (1)"]
+    await client.send_json_auto_id({"type": "media_player/browse_media", "entity_id": PLAYER,
+                                    "media_content_type": "image", "media_content_id": "collection:sea"})
+    sea = (await client.receive_json())["result"]
+    assert [c["media_content_id"] for c in sea["children"]] == ["gallery:claude-monet-impression-sunrise"]
+    assert sea["children"][0]["thumbnail"].endswith("thumbs/claude-monet-impression-sunrise.webp")
     await client.send_json_auto_id({"type": "media_player/browse_media", "entity_id": PLAYER,
                                     "media_content_type": "image", "media_content_id": "library"})
     lib = (await client.receive_json())["result"]
@@ -536,13 +603,14 @@ async def test_media_browser_shows_the_gallery_and_plays_from_it(hass: HomeAssis
         "entity_id": PLAYER, "media_content_type": "image", "media_content_id": "art:MY_F0005"}, blocking=True)
     assert fake.current == "MY_F0005"
     await hass.services.async_call("media_player", "play_media", {
-        "entity_id": PLAYER, "media_content_type": "image", "media_content_id": "museum:cleveland:135382"}, blocking=True)
+        "entity_id": PLAYER, "media_content_type": "image", "media_content_id": "gallery:berthe-morisot-the-cradle"}, blocking=True)
     assert len(fake.uploads_received) == 1 and fake.current == "MY_F0007"
     await client.send_json_auto_id({"type": "framedeck/gallery", "entity_id": PLAYER})
     g = (await client.receive_json())["result"]
     assert g["current"] == "MY_F0007" and len(g["artworks"]) == 7 and g["target"] == [3840, 2160]
     mine = next(a for a in g["artworks"] if a["content_id"] == "MY_F0007")
-    assert mine["title"] == "The Red Kerchief" and mine["sent_by_home_assistant"] and "authSig=" in mine["thumb"]
+    assert mine["title"] == "The Cradle" and mine["sent_by_home_assistant"] and "authSig=" in mine["thumb"]
+    assert g["color_temperature"] == 0 and g["orientation"] == "landscape" and g["entities"]["tone"]
     assert [f["id"] for f in g["frames"]][:2] == ["christmas", "festive"]
 
 

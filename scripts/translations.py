@@ -92,12 +92,11 @@ REUSE = field(("Do not send twice", "Ne pas envoyer deux fois"), (
     "Quand la même image, préparée de la même façon, est déjà sur le téléviseur, afficher celle-ci au lieu de la "
     "renvoyer."))
 QUERY = field(("Search", "Recherche"), (
-    "A word, an artist, a subject (monet, sunflowers, winter). Empty: anything from the collections.",
-    "Un mot, un artiste, un sujet (monet, tournesols, hiver). Vide : n'importe quelle œuvre des collections."))
-MUSEUMS = field(("Museums", "Musées"), ("Which museums to look in. Empty: all of them.",
-                                       "Dans quels musées chercher. Vide : tous."))
-KIND = field(("Kind of works", "Type d'œuvres"), ("Paintings only, or everything the museums hold.",
-                                                 "Les peintures seulement, ou tout ce que les musées conservent."))
+    "A word, an artist, a subject (monet, sunflowers, winter). Empty: any work of the gallery.",
+    "Un mot, un artiste, un sujet (monet, tournesols, hiver). Vide : n'importe quelle œuvre de la galerie."))
+COLLECTION = field(("Collection", "Collection"), (
+    "Only this collection of the gallery (impressionists, sea, japan...). Empty: all of them.",
+    "Seulement cette collection de la galerie (impressionists, sea, japan...). Vide : toutes."))
 CONTENT_ID = field(("Picture", "Image"), (
     "The id the TV gave the picture (MY_F0012). Empty: the picture on screen.",
     "L'identifiant donné par le téléviseur (MY_F0012). Vide : l'image à l'écran."))
@@ -170,33 +169,35 @@ SERVICES = {
             "show": SHOW, "slot": SLOT,
         },
     },
-    "send_museum_artwork": {
-        "name": ("Send a museum artwork", "Envoyer une œuvre de musée"),
+    "send_gallery_artwork": {
+        "name": ("Send a gallery artwork", "Envoyer une œuvre de la galerie"),
         "description": (
-            "Finds a public-domain work in the open collections of The Met, the Cleveland Museum of Art and the "
-            "Rijksmuseum, and sends it.",
-            "Trouve une œuvre du domaine public dans les collections ouvertes du Met, du Cleveland Museum of Art et du "
-            "Rijksmuseum, puis l'envoie."),
+            "Sends a work of the FrameDeck gallery: public-domain masterpieces already prepared in 4K for the Frame.",
+            "Envoie une œuvre de la galerie FrameDeck : des chefs-d'œuvre du domaine public déjà préparés en 4K pour "
+            "la Frame."),
         "fields": {
             "query": QUERY,
+            "collection": COLLECTION,
             "artwork": field(("Exact artwork", "Œuvre précise"), (
-                "The key of one work, as given by a search (cleveland:135382). The search field is then ignored.",
-                "La clé d'une œuvre, telle que donnée par une recherche (cleveland:135382). Le champ de recherche est "
-                "alors ignoré.")),
-            "museums": MUSEUMS, "kind": KIND,
+                "The key of one work, as given by a search (gallery:claude-monet-water-lilies). The search is then "
+                "ignored.",
+                "La clé d'une œuvre, telle que donnée par une recherche (gallery:claude-monet-water-lilies). La "
+                "recherche est alors ignorée.")),
             "pick": field(("Choice", "Choix"), (
-                "At random, or one per day: the same work all day, another one tomorrow.",
-                "Au hasard, ou une par jour : la même œuvre toute la journée, une autre demain.")),
+                "At random, or the picture of the day: the same work all day (the same as in the FrameDeck apps), "
+                "another one tomorrow.",
+                "Au hasard, ou l'œuvre du jour : la même toute la journée (la même que dans les apps FrameDeck), une "
+                "autre demain.")),
             "same_on_all": field(("Same work on every TV", "Même œuvre sur tous les téléviseurs"), (
                 "Off: each TV gets its own work.", "Désactivé : chaque téléviseur reçoit sa propre œuvre.")),
             **{k: v for k, v in PICTURE_FIELDS.items() if k not in ("title", "subtitle")},
         },
     },
-    "search_museums": {
-        "name": ("Search the museums", "Chercher dans les musées"),
-        "description": ("Answers with a page of public-domain works and their keys, without sending anything.",
-                        "Répond avec une page d'œuvres du domaine public et leurs clés, sans rien envoyer."),
-        "fields": {"query": QUERY, "museums": MUSEUMS, "kind": KIND,
+    "search_gallery": {
+        "name": ("Search the gallery", "Chercher dans la galerie"),
+        "description": ("Answers with a page of works of the gallery and their keys, without sending anything.",
+                        "Répond avec une page d'œuvres de la galerie et leurs clés, sans rien envoyer."),
+        "fields": {"query": QUERY, "collection": COLLECTION,
                    "page": field(("Page", "Page"), ("0 is the first page.", "0 est la première page."))},
     },
     "show_artwork": {
@@ -271,16 +272,21 @@ FITS = {"auto": ("Automatic", "Automatique"), "keep": ("As it is (the TV crops)"
         "fit_blur": ("Whole picture, blurred background", "Image entière, fond flou")}
 QUALITY = {"none": ("No minimum", "Aucun minimum"), "low": ("Low", "Faible"), "fair": ("Fair", "Passable"),
            "good": ("Good", "Bonne"), "excellent": ("Excellent", "Excellente")}
-MUSEUM_NAMES = {"met": ("The Met (New York)", "The Met (New York)"),
-                "cleveland": ("Cleveland Museum of Art", "Cleveland Museum of Art"),
-                "rijks": ("Rijksmuseum (Amsterdam)", "Rijksmuseum (Amsterdam)")}
+
+# The 0.1 names still work (an automation written for them keeps running) and now use the gallery.
+_OLD_NOTE = (" (Former name of {new}: the museums were replaced by the FrameDeck gallery.)",
+             " (Ancien nom de {new} : les musées ont été remplacés par la galerie FrameDeck.)")
+for _old, _new in (("send_museum_artwork", "send_gallery_artwork"), ("search_museums", "search_gallery")):
+    _s = SERVICES[_new]
+    SERVICES[_old] = {"name": tuple(n + " (0.1)" for n in _s["name"]),
+                      "description": tuple(d + _OLD_NOTE[i].format(new="framedeck." + _new) for i, d in enumerate(_s["description"])),
+                      "fields": dict(_s["fields"])}
 
 SELECTOR = {
     "fit": {"options": FITS},
     "min_quality": {"options": QUALITY},
-    "museums": {"options": MUSEUM_NAMES},
-    "museum_kind": {"options": {"paintings": ("Paintings", "Peintures"), "all": ("Everything", "Tout")}},
-    "museum_pick": {"options": {"random": ("At random", "Au hasard"), "daily": ("One per day", "Une par jour")}},
+    "gallery_pick": {"options": {"random": ("At random", "Au hasard"),
+                                 "daily": ("Picture of the day", "L'œuvre du jour")}},
     "orientation": {"options": {"landscape": ("Horizontal", "Horizontal"), "portrait": ("Vertical", "Vertical")}},
     "pick": {"options": {"random": ("At random", "Au hasard"), "newest": ("Newest", "La plus récente"),
                          "oldest": ("Oldest", "La plus ancienne"), "daily": ("One per day", "Une par jour")}},
@@ -397,8 +403,6 @@ OPTIONS = {
                 "default_matte": ("Matte", "Passe-partout"),
                 "min_quality": ("Minimum quality", "Qualité minimale"),
                 "keep_sent": ("Pictures to keep", "Images à garder"),
-                "museums": ("Museums", "Musées"),
-                "museum_kind": ("Kind of works", "Type d'œuvres"),
                 "wall_gap": ("Gap to the next screen", "Écart avec l'écran voisin"),
                 "scan_interval": ("Check the TV every", "Interroger le téléviseur toutes les"),
             },
@@ -427,7 +431,8 @@ ENTITY = {
     "image": {"artwork": {"name": ("Artwork", "Œuvre")}},
     "switch": {"art_mode": {"name": ("Art Mode", "Mode Art")},
                "shuffle": {"name": ("Slideshow shuffle", "Diaporama aléatoire")}},
-    "number": {"brightness": {"name": ("Art Mode brightness", "Luminosité du mode Art")}},
+    "number": {"brightness": {"name": ("Art Mode brightness", "Luminosité du mode Art")},
+               "color_temperature": {"name": ("Art Mode colour tone", "Ton des couleurs du mode Art")}},
     "select": {"rotation": {"name": ("Slideshow", "Diaporama"), "state": {
         "off": ("Off", "Arrêté"), "m3": ("Every 3 minutes", "Toutes les 3 minutes"),
         "m15": ("Every 15 minutes", "Toutes les 15 minutes"), "h1": ("Every hour", "Toutes les heures"),
@@ -494,9 +499,10 @@ EXCEPTIONS = {
     "not_a_frame": ("{entity} is not a FrameDeck TV.", "{entity} n'est pas un téléviseur FrameDeck."),
     "no_target": ("Choose which TV this is for.", "Choisissez le téléviseur concerné."),
     "wall_same_tv": ("The same TV is listed twice.", "Le même téléviseur figure deux fois."),
-    "museum_nothing": ("No public-domain work was found for \"{query}\".",
-                       "Aucune œuvre du domaine public n'a été trouvée pour « {query} »."),
-    "museum_failed": ("The museum could not provide the work: {detail}", "Le musée n'a pas pu fournir l'œuvre : {detail}"),
+    "gallery_nothing": ("No work of the gallery matches \"{query}\".",
+                        "Aucune œuvre de la galerie ne correspond à « {query} »."),
+    "gallery_failed": ("The gallery could not provide the work: {detail}",
+                       "La galerie n'a pas pu fournir l'œuvre : {detail}"),
     "delete_nothing": ("Say which pictures to delete.", "Indiquez quelles images supprimer."),
     "nothing_on_screen": ("{name} shows no picture of yours right now.",
                           "{name} n'affiche aucune image à vous en ce moment."),

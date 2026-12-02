@@ -18,7 +18,7 @@ from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util.ssl import get_default_no_verify_context
 
-from .art import imaging, museums
+from .art import imaging
 from .const import (
     CLIENT_NAME,
     CONF_MAC,
@@ -37,8 +37,6 @@ from .const import (
     OPT_DEFAULT_MATTE,
     OPT_KEEP_SENT,
     OPT_MIN_QUALITY,
-    OPT_MUSEUM_KIND,
-    OPT_MUSEUMS,
     OPT_ORIENTATION,
     OPT_SCAN_INTERVAL,
     OPT_WALL_GAP,
@@ -275,8 +273,6 @@ class FrameDeckOptionsFlow(OptionsFlowWithReload):
             vol.Optional(OPT_MIN_QUALITY): _select(["none", *imaging.QUALITY_ORDER], "min_quality"),
             vol.Required(OPT_KEEP_SENT): selector.NumberSelector(selector.NumberSelectorConfig(
                 min=0, max=500, step=1, mode=selector.NumberSelectorMode.BOX)),
-            vol.Required(OPT_MUSEUMS): _select(list(museums.SOURCES), "museums", multiple=True),
-            vol.Required(OPT_MUSEUM_KIND): _select(list(museums.KINDS), "museum_kind"),
             vol.Required(OPT_WALL_GAP): selector.NumberSelector(selector.NumberSelectorConfig(
                 min=0, max=0.5, step=0.01, mode=selector.NumberSelectorMode.BOX)),
             vol.Required(OPT_SCAN_INTERVAL): selector.NumberSelector(selector.NumberSelectorConfig(
@@ -288,8 +284,6 @@ class FrameDeckOptionsFlow(OptionsFlowWithReload):
             OPT_DEFAULT_MATTE: o.get(OPT_DEFAULT_MATTE, DEFAULT_MATTE),
             OPT_MIN_QUALITY: o.get(OPT_MIN_QUALITY, "none"),
             OPT_KEEP_SENT: o.get(OPT_KEEP_SENT, DEFAULT_KEEP_SENT),
-            OPT_MUSEUMS: o.get(OPT_MUSEUMS, list(museums.SOURCES)),
-            OPT_MUSEUM_KIND: o.get(OPT_MUSEUM_KIND, "paintings"),
             OPT_WALL_GAP: o.get(OPT_WALL_GAP, DEFAULT_WALL_GAP),
             OPT_SCAN_INTERVAL: o.get(OPT_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         }

@@ -25,10 +25,12 @@ ANSWERS = {
     "send_collage": "The `pictures` used, and per TV `content_id`, `shown`, `replaced`, `sent_width`, `sent_height`, "
                     "`sent_bytes`.",
     "send_wall": "One entry per screen, in the order given, with its `panel` number, `content_id` and `shown`.",
-    "send_museum_artwork": "What `send_picture` answers, plus the `artwork` (title, artist, date, museum, page, key).",
-    "search_museums": "`items` (each with `key`, `title`, `artist`, `date`, `museum`, `license`, `thumb_url`, `page_url`, "
-                      "`width`, `height`), `more` (per museum: is there another page), and `errors` for a museum that "
-                      "did not answer.",
+    "send_gallery_artwork": "What `send_picture` answers, plus the `artwork` (`key`, `id`, `title`, `artist`, `year`, "
+                            "`description`, `collections`, `orientation`, `width`, `height`, `thumb_url`, `license`).",
+    "search_gallery": "`items` (each like the `artwork` of `send_gallery_artwork`), `total`, `more` (is there another "
+                      "page), and the `collections` (`id`, `name`, `count`).",
+    "send_museum_artwork": "The same as `send_gallery_artwork`, which it now runs.",
+    "search_museums": "The same as `search_gallery`, which it now runs.",
     "show_artwork": "`shown`, per TV: whether the TV confirms it displays the picture.",
     "show_random": "`content_id` and `shown`, per TV.",
     "delete_artworks": "`deleted`, `refused_by_tv`, `kept_favorites`, per TV.",

@@ -207,7 +207,7 @@ actions:
       notification_id: framedeck_now_showing
 ```
 
-A picture has a title when Home Assistant sent it (a museum work, or a `title` you gave); other pictures are
+A picture has a title when Home Assistant sent it (a work of the gallery, or a `title` you gave); other pictures are
 known by the id the TV gave them.
 
 ## A monthly clean-up

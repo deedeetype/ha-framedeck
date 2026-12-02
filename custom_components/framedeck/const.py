@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "framedeck"
-VERSION: Final = "0.1.0"
+VERSION: Final = "0.2.0"
 MANUFACTURER: Final = "Samsung"
 CLIENT_NAME: Final = "FrameDeck HA"
 
@@ -22,8 +22,6 @@ OPT_DEFAULT_MATTE: Final = "default_matte"
 OPT_MIN_QUALITY: Final = "min_quality"
 OPT_KEEP_SENT: Final = "keep_sent"
 OPT_WALL_GAP: Final = "wall_gap"
-OPT_MUSEUMS: Final = "museums"
-OPT_MUSEUM_KIND: Final = "museum_kind"
 OPT_ORIENTATION: Final = "orientation"
 
 DEFAULT_SCAN_INTERVAL: Final = 30      # seconds

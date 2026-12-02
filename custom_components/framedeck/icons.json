@@ -8,7 +8,8 @@
       "shuffle": { "default": "mdi:shuffle-variant", "state": { "off": "mdi:shuffle-disabled" } }
     },
     "number": {
-      "brightness": { "default": "mdi:brightness-6" }
+      "brightness": { "default": "mdi:brightness-6" },
+      "color_temperature": { "default": "mdi:thermometer" }
     },
     "select": {
       "rotation": { "default": "mdi:timer-play-outline", "state": { "off": "mdi:timer-off-outline" } }
@@ -30,6 +31,8 @@
     "check_picture": { "service": "mdi:image-search-outline" },
     "send_collage": { "service": "mdi:view-dashboard-variant-outline" },
     "send_wall": { "service": "mdi:view-column-outline" },
+    "send_gallery_artwork": { "service": "mdi:palette-swatch-variant" },
+    "search_gallery": { "service": "mdi:image-search-outline" },
     "send_museum_artwork": { "service": "mdi:bank" },
     "search_museums": { "service": "mdi:bank-outline" },
     "show_artwork": { "service": "mdi:image-frame" },

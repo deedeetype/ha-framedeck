@@ -80,6 +80,7 @@ def test_every_action_is_described_and_every_field_has_a_text():
     schemas = {
         services.SERVICE_SEND_PICTURE: services.SEND_PICTURE_SCHEMA, services.SERVICE_CHECK_PICTURE: services.CHECK_PICTURE_SCHEMA,
         services.SERVICE_SEND_COLLAGE: services.SEND_COLLAGE_SCHEMA, services.SERVICE_SEND_WALL: services.SEND_WALL_SCHEMA,
+        services.SERVICE_SEND_GALLERY: services.SEND_GALLERY_SCHEMA, services.SERVICE_SEARCH_GALLERY: services.SEARCH_GALLERY_SCHEMA,
         services.SERVICE_SEND_MUSEUM: services.SEND_MUSEUM_SCHEMA, services.SERVICE_SEARCH_MUSEUMS: services.SEARCH_MUSEUMS_SCHEMA,
         services.SERVICE_SHOW: services.SHOW_SCHEMA, services.SERVICE_SHOW_RANDOM: services.SHOW_RANDOM_SCHEMA,
         services.SERVICE_DELETE: services.DELETE_SCHEMA, services.SERVICE_FAVORITE: services.FAVORITE_SCHEMA,

@@ -6,12 +6,12 @@
 custom_components/framedeck/
   frame/          the TV: the art channel (protocol.py) and what is asked of it (tv.py)
   art/            pictures: checking and preparing (imaging.py), effects, collages and walls (studio.py),
-                  seasonal frames (themes.py), museums (museums.py), the whole chain (pipeline.py)
+                  seasonal frames (themes.py), the FrameDeck gallery (gallery.py), the whole chain (pipeline.py)
   coordinator.py  one per TV: its state, what Home Assistant sent to it, every operation
   services.py     the actions; services.yaml describes them to the interface
   sources.py      where a picture comes from: file, folder, web address, media source, camera, image entity
   config_flow.py  adding a TV, pairing, options
-  api.py          what the card asks: gallery, thumbnails, museums
+  api.py          what the card asks: the TV's pictures, thumbnails, the FrameDeck gallery
   www/            the dashboard card (plain JavaScript, no build step)
   translations/   written by scripts/translations.py
 tests/
@@ -34,7 +34,7 @@ pytest
 |---|---|
 | `test_frame.py` | The protocol and the TV operations, against the simulated Frame, plain and over TLS. |
 | `test_art.py` | Checking, layouts, effects, collages, walls, seasonal frames. |
-| `test_museums.py` | Parsing and resilience of the museums, offline. |
+| `test_gallery.py` | The gallery, offline: the same answers as the iPhone for an extract of the real catalogue. |
 | `test_integration.py` | The integration inside Home Assistant: setup, pairing, entities, every action, the card's API. |
 | `test_translations.py` | Both languages complete and in step with the actions and the errors the code raises. |
 

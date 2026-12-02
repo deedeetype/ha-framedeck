@@ -73,6 +73,7 @@ class FrameState:
     library_loaded: bool = False
     store_count: int = 0                   # Art Store pictures the TV lists (not ours to manage)
     brightness: int | None = None
+    color_temperature: int | None = None   # colour tone, the Frame's scale -5 (warm) ... +5 (cool)
     settings: dict[str, Any] = field(default_factory=dict)
     rotation: Rotation = field(default_factory=Rotation)
     matte_types: list[str] = field(default_factory=list)
@@ -298,6 +299,11 @@ class FrameCoordinator(DataUpdateCoordinator[FrameState]):
         settings = await self.tv.artmode_settings()
         if settings:
             state.settings = settings
+        tone = settings.get("color_temperature") if settings else None
+        try:
+            state.color_temperature = int(tone) if tone is not None else None
+        except (TypeError, ValueError):
+            state.color_temperature = None
         value = settings.get("brightness") if settings else None
         try:
             state.brightness = int(value) if value is not None else await self.tv.brightness()
@@ -434,6 +440,13 @@ class FrameCoordinator(DataUpdateCoordinator[FrameState]):
         except FrameError as err:
             raise tv_error(err) from err
         self._patch(brightness=max(1, min(10, int(value))))
+
+    async def async_set_color_temperature(self, value: int) -> None:
+        try:
+            await self.tv.set_color_temperature(value)
+        except FrameError as err:
+            raise tv_error(err) from err
+        self._patch(color_temperature=max(-5, min(5, int(value))))
 
     async def async_set_rotation(self, minutes: int | None = None, shuffle: bool | None = None) -> bool:
         """Change the TV's own slideshow. Returns whether the TV confirmed it (some never do, and still obey)."""
