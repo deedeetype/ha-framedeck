@@ -12,7 +12,7 @@ import io
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 from . import themes
 
@@ -36,7 +36,19 @@ NATIVE_TYPES = {"JPEG": "jpg", "PNG": "png"}
 #:   fill     cropped to cover the whole screen
 #:   fit      whole picture visible, plain bars
 #:   fit_blur whole picture visible, bars filled with a blurred copy
-FITS = ("auto", "keep", "fill", "fit", "fit_blur")
+#:   framed   whole picture, smaller, on a light mat with a soft shadow, over a dark, heavily blurred copy
+#:            of itself (an album cover or a square photo shown like a framed print)
+FITS = ("auto", "keep", "fill", "fit", "fit_blur", "framed")
+
+FRAMED_HEIGHT = 0.66        # the picture, at most this share of the screen height ...
+FRAMED_WIDTH = 0.80         # ... and of its width
+FRAMED_MAT = 0.0225         # the mat around it, as a share of the screen height
+FRAMED_PAPER = (242, 242, 240)
+FRAMED_DARKEN = 0.20        # the background at least this much darker than the blurred picture,
+FRAMED_BELOW = 0.75         # no lighter than this share of the picture's own brightness,
+FRAMED_MAX_LIGHT = 95       # and never lighter than this (0-255): a dark cover gets a darker background
+FRAMED_SATURATION = 1.35    # averaging and blurring grey the colours; this gives them back
+FRAMED_GRID = 32            # colour patches kept across the background
 
 QUALITY_ORDER = ("low", "fair", "good", "excellent")
 SHARP_LEVELS = ((1.0, "sharp"), (2.0, "fine"), (3.0, "soft"))  # beyond 3x: "blurry"
@@ -305,6 +317,8 @@ def render(im: Image.Image, target: tuple[int, int], fit: str, bg: str = "#00000
         left = max(0, min(w - cw, round(fx * w - cw / 2)))
         top = max(0, min(h - ch, round(fy * h - ch / 2)))
         return im.crop((left, top, left + cw, top + ch))
+    if fit == "framed":
+        return framed(im, target)
     if fit in ("fit", "fit_blur"):
         cw, ch = (w, round(w / ta)) if w / h > ta else (round(h * ta), h)   # smallest canvas that contains it
         if fit == "fit_blur":
@@ -329,6 +343,55 @@ def encode(im: Image.Image, max_bytes: int = MAX_BYTES) -> tuple[bytes, int]:
         if buf.tell() <= max_bytes or q <= 70:
             return buf.getvalue(), q
         q -= 5
+
+
+def framed(im: Image.Image, target: tuple[int, int]) -> Image.Image:
+    """The picture, smaller and whole, on a light mat with a soft shadow, over a dark blurred copy of itself.
+
+    The canvas is the screen's size, or smaller when the picture is small: a picture is never enlarged here
+    (the TV does that), so a small cover gives a small canvas with the same layout.
+    """
+    tw, th = target
+    ta = tw / th
+    w, h = im.size
+    ch = min(th, max(1, round(max(h / FRAMED_HEIGHT, w / (FRAMED_WIDTH * ta)))))
+    cw = max(1, round(ch * ta))
+    s = min(FRAMED_HEIGHT * ch / h, FRAMED_WIDTH * cw / w)
+    pw, ph = max(1, round(w * s)), max(1, round(h * s))
+
+    # Background: the middle of the picture at the screen's proportions, reduced to a few patches of colour
+    # and smoothly enlarged again, so only its own colours are left, a little darker.
+    bw, bh = (w, round(w / ta)) if w / h < ta else (round(h * ta), h)
+    band = im.crop(((w - bw) // 2, (h - bh) // 2, (w - bw) // 2 + bw, (h - bh) // 2 + bh))
+    g = FRAMED_GRID
+    sw, sh = (g, max(1, round(g / ta))) if ta >= 1 else (max(1, round(g * ta)), g)
+    small = band.resize((sw, sh), Image.BOX).resize((sw * 10, sh * 10), Image.BILINEAR)
+    small = ImageEnhance.Color(small.filter(ImageFilter.GaussianBlur(14))).enhance(FRAMED_SATURATION)
+    light_pic = ImageStat.Stat(im.convert("L").resize((64, 64))).mean[0]
+    light_back = ImageStat.Stat(small.convert("L")).mean[0] or 1.0
+    goal = min(FRAMED_MAX_LIGHT, FRAMED_BELOW * light_pic, (1 - FRAMED_DARKEN) * light_back)
+    factor = min(1.0, max(0.12, goal / light_back))
+    canvas = small.point(lambda v: round(v * factor)).resize((cw, ch), Image.BICUBIC)
+    canvas = canvas.filter(ImageFilter.GaussianBlur(max(1, ch / 90)))
+
+    x0, y0 = (cw - pw) // 2, (ch - ph) // 2
+    mat = max(1, round(ch * FRAMED_MAT))
+    paper = (x0 - mat, y0 - mat, x0 + pw + mat, y0 + ph + mat)
+    # A soft shadow under the mat, blurred at a quarter of the size: the same look, far less work.
+    q = 4
+    shadow = Image.new("L", (max(1, cw // q), max(1, ch // q)), 0)
+    drop = round(ch * 0.013)
+    ImageDraw.Draw(shadow).rectangle([v // q for v in (paper[0], paper[1] + drop, paper[2], paper[3] + drop)],
+                                     fill=150)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, ch * 0.023 / q))).resize((cw, ch), Image.BILINEAR)
+    canvas.paste((0, 0, 0), (0, 0, cw, ch), shadow)
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle(paper, fill=FRAMED_PAPER)
+    line = max(1, round(ch / 540))                       # a thin bevel round the opening, as on a real mat
+    draw.rectangle((x0 - 2 * line, y0 - 2 * line, x0 + pw + 2 * line - 1, y0 + ph + 2 * line - 1), fill=(204, 204, 204))
+    draw.rectangle((x0 - line, y0 - line, x0 + pw + line - 1, y0 + ph + line - 1), fill=(252, 252, 252))
+    canvas.paste(im if (pw, ph) == (w, h) else im.resize((pw, ph), Image.LANCZOS), (x0, y0))
+    return canvas
 
 
 def finish(im: Image.Image, target: tuple[int, int], notes: list[str], fit: str,

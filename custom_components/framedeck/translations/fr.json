@@ -156,7 +156,8 @@
         "keep": "Telle quelle (le téléviseur recadre)",
         "fill": "Remplir l'écran (recadrer)",
         "fit": "Image entière, bandes unies",
-        "fit_blur": "Image entière, fond flou"
+        "fit_blur": "Image entière, fond flou",
+        "framed": "Encadrée, sur un fond flou sombre"
       }
     },
     "min_quality": {
