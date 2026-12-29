@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 import random
+from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
@@ -296,11 +297,12 @@ def split(im: Image.Image, targets: list[tuple[int, int]], *, gap: float = 0.0,
 
 
 # ---------------------------------------------------------------------------------------------- caption
-def _font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
-    try:
-        return ImageFont.load_default(size=size)
-    except (TypeError, OSError):  # a Pillow built without FreeType: the small bitmap font, better than nothing
-        return ImageFont.load_default()
+_CAPTION_FONT = Path(__file__).with_name("fonts") / "DejaVuSans.ttf"
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont:
+    with _CAPTION_FONT.open("rb") as font_file:
+        return ImageFont.truetype(font_file, size)
 
 
 def _ellipsize(draw: ImageDraw.ImageDraw, text: str, font: Any, max_w: float) -> str:
