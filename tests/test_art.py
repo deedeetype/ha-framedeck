@@ -4,9 +4,9 @@ from __future__ import annotations
 import io
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
-from custom_components.framedeck.art import imaging, studio, themes
+from custom_components.framedeck.art import imaging, pipeline, studio, themes
 
 TV = (3840, 2160)
 PORTRAIT_TV = (2160, 3840)
@@ -274,6 +274,28 @@ def test_caption_writes_a_label_in_the_asked_corner_only():
     assert top.crop((0, 540, 960, 1080)).getextrema() == ((200, 200), (200, 200), (200, 200))
     assert top.crop((0, 0, 860, 540)).getextrema() == ((200, 200), (200, 200), (200, 200))      # long text is cut: half the width at most
     assert studio.caption(src, "", "") is src
+
+
+def test_caption_renders_diacritics_in_both_lines():
+    source = Image.new("RGB", (1920, 1080), (200, 200, 200))
+    title, subtitle = "Zażółć gęślą jaźń · ĄĆĘŁŃÓŚŹŻ", "Paul Cézanne · 1887"
+    rendered = studio.caption(source, title, subtitle)
+    for char in "éąćęłńóśźżĄĆĘŁŃÓŚŹŻ":
+        missing = studio.caption(source, title.replace(char, "\U0010ffff"), subtitle.replace(char, "\U0010ffff"))
+        assert ImageChops.difference(rendered, missing).getbbox(), f"missing glyph for {char!r}"
+
+
+def test_signature_invalidates_only_rendered_captions():
+    target = (1920, 1080)
+    bare = "193edc0fda06e1596f54b7f33eceee2dea3115e0bdd8d377f8ae31d98541d2c2"
+    assert pipeline.Recipe(subtitle="Paul Cézanne · 1887").signature(b"image", target) == bare
+    assert pipeline.Recipe(caption=True).signature(b"image", target) == (
+        "00e37924b12a6cef979c8e56b7a596c413d6baa35e80bc432d03d7d3057a88a6"
+    )
+    captioned = pipeline.Recipe(caption=True, subtitle="Paul Cézanne · 1887")
+    signature = captioned.signature(b"image", target)
+    assert signature != "b2c7263aa68e0bd51243ccb05ec63f4954c1218695c44cbcc6931f265b518f4d"
+    assert captioned.signature(b"image", target) == signature
 
 
 # ------------------------------------------------------------------------------------------- seasonal frames

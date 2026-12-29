@@ -37,6 +37,9 @@ class Recipe:
                 "effect": studio.params_of(self.effect) if self.effect else None,
                 "caption": [self.title, self.subtitle, self.caption_position] if self.caption else None,
                 "target": list(target)}
+        if self.caption and (self.title.strip() or self.subtitle.strip()):
+            # Rendered captions from before the bundled font must be uploaded again.
+            opts["caption_renderer"] = 1
         h.update(json.dumps(opts, sort_keys=True, default=str).encode())
         return h.hexdigest()
 
